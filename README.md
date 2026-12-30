@@ -55,6 +55,12 @@ El número va en formato internacional, sin `+` ni espacios. El mismo valor se u
 - **PC**: abre `https://web.whatsapp.com/send?phone=<numero>&text=<mensaje>` (WhatsApp Web).
 - **Celular**: abre `https://wa.me/<numero>?text=<mensaje>`, el enlace universal que abre la **app de WhatsApp** si está instalada y cae a la web si no lo está.
 
+## Publicación en GitHub Pages
+
+`.github/workflows/deploy-pages.yml` compila el frontend estático en cada push a `main` y lo publica en **https://sergiot24.github.io/lingerie-luxury/** (mismo esquema que `dysmediagroup`). La compilación usa `VITE_DEMO=true` y `VITE_BASE_PATH=/lingerie-luxury/`, con `frontend/public/404.html` para que las rutas profundas funcionen al recargar.
+
+GitHub Pages **solo sirve archivos estáticos**: esa versión online muestra la tienda completa con el catálogo de `catalogo.json`, el carrito, favoritos, el botón de WhatsApp y el panel admin en memoria (los cambios no persisten al recargar). Para el sitio con base de datos, pedidos reales y panel persistente hay que correr el backend Flask + PostgreSQL en un host con servidor (y apuntar `VITE_API_URL` a esa API HTTPS).
+
 ## Documentación y guías
 
 - `docs/ESTRUCTURA.md` — mapa de carpetas y equivalencia con el esqueleto de Cuesta Blanca.

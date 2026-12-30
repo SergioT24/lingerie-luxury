@@ -8,11 +8,12 @@ import { useFavoritos } from '../../context/favoritosContexto'
 import { useAuth } from '../../context/authContexto'
 import { fetchCategorias } from '../../api/catalogo'
 import { ENLACES_PRINCIPALES } from '../../data/navegacion'
+import { rutaImagenPublica } from '../../utils/imagenes'
 
 function Logo() {
   return (
     <Link to="/" className="flex shrink-0 items-center" aria-label="Lingerie Luxury — Inicio">
-      <img src="/images/logo-lingerie-luxury.png" alt="Lingerie Luxury" width="56" height="56" className="h-11 w-11 rounded-full object-cover sm:h-14 sm:w-14" />
+      <img src={rutaImagenPublica('logo-lingerie-luxury.png')} alt="Lingerie Luxury" width="56" height="56" className="h-11 w-11 rounded-full object-cover sm:h-14 sm:w-14" />
       <span className="ml-2 hidden font-display text-[11px] font-medium tracking-[0.18em] text-ink sm:block">LINGERIE<br />LUXURY</span>
     </Link>
   )

@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../../context/authContexto'
 import { mensajeDeError } from '../../api/client'
 import { Boton } from '../../components/ui/Boton'
+import { rutaImagenPublica } from '../../utils/imagenes'
 
 export default function Register() {
   const { registrar, autenticado } = useAuth()
@@ -69,7 +70,7 @@ export default function Register() {
     <div className="contenedor py-8 lg:py-14">
       <div className="grid items-stretch gap-0 overflow-hidden lg:grid-cols-2">
         <div className="relative hidden min-h-[700px] lg:block">
-          <img src="/images/banners/hero-02-mobile.svg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={rutaImagenPublica('banners/hero-02-mobile.svg')} alt="" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-linear-to-t from-ink/60 via-transparent to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-12 text-cream">
             <p className="etiqueta text-cream/75">Bienvenida al club</p>

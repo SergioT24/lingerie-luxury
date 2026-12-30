@@ -8,11 +8,12 @@
  */
 import client from './client'
 import datosDemo from '../data/catalogo.json'
+import { rutaImagenPublica } from '../utils/imagenes'
 
 export const MODO_DEMO = import.meta.env.VITE_DEMO !== 'false'
 
 const esperar = (ms = 120) => new Promise((resolve) => setTimeout(resolve, ms))
-const urlPublica = (archivo) => `/images/${archivo}`
+const urlPublica = rutaImagenPublica
 
 // ---------- Construcción de datos demo con la misma forma que la API ----------
 

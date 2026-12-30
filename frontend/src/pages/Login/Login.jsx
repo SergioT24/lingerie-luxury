@@ -6,6 +6,7 @@ import { MODO_DEMO } from '../../api/catalogo'
 import { mensajeDeError } from '../../api/client'
 import { Boton } from '../../components/ui/Boton'
 import { Icono } from '../../components/ui/Icono'
+import { rutaImagenPublica } from '../../utils/imagenes'
 
 export default function Login() {
   const { login, loginGoogle, autenticado } = useAuth()
@@ -102,7 +103,7 @@ export default function Login() {
       <div className="grid items-stretch gap-0 overflow-hidden lg:grid-cols-2">
         {/* Imagen editorial */}
         <div className="relative hidden min-h-[620px] lg:block">
-          <img src="/images/banners/editorial-01.svg" alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={rutaImagenPublica('banners/editorial-01.svg')} alt="" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-linear-to-t from-ink/60 via-transparent to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-12 text-cream">
             <p className="etiqueta text-cream/75">Tu cuenta Lingerie Luxury</p>

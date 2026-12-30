@@ -4,6 +4,7 @@ import { Icono } from '../ui/Icono'
 import { Boton } from '../ui/Boton'
 import { ENLACES_FOOTER } from '../../data/navegacion'
 import { enlaceWhatsappUniversal } from '../../data/contacto'
+import { rutaImagenPublica } from '../../utils/imagenes'
 
 function ColumnaEnlaces({ titulo, enlaces }) {
   return (
@@ -78,7 +79,7 @@ export function Footer() {
         <div className="contenedor grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-5 lg:gap-8">
           <div className="lg:col-span-2">
             <Link to="/" className="flex items-center gap-3 leading-none" aria-label="Lingerie Luxury — Inicio">
-              <img src="/images/logo-lingerie-luxury.png" alt="" width="64" height="64" loading="lazy" className="h-14 w-14 rounded-full object-cover" />
+              <img src={rutaImagenPublica('logo-lingerie-luxury.png')} alt="" width="64" height="64" loading="lazy" className="h-14 w-14 rounded-full object-cover" />
               <span className="font-display text-sm font-medium tracking-[0.16em] text-cream">LINGERIE<br />LUXURY</span>
             </Link>
             <p className="mt-5 max-w-xs text-sm font-light leading-relaxed text-cream/60">

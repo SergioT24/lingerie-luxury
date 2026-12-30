@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Redirigiendo… — Lingerie Luxury</title>
+    <script>
+      // GitHub Pages no tiene fallback SPA: al entrar por una ruta profunda
+      // (por ejemplo /lingerie-luxury/coleccion) sirve este 404.html. Guardamos
+      // la ruta pedida y volvemos al index, que la restaura en el historial.
+      (function () {
+        var base = '/lingerie-luxury/'
+        var destino = window.location.pathname + window.location.search + window.location.hash
+        if (destino.indexOf(base) === 0) destino = destino.slice(base.length - 1)
+        sessionStorage.setItem('ll:redir', destino)
+        window.location.replace(base)
+      })()
+    </script>
+  </head>
+  <body>
+    <p>Redirigiendo a Lingerie Luxury…</p>
+  </body>
+</html>
