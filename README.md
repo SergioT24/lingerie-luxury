@@ -57,7 +57,10 @@ El número va en formato internacional, sin `+` ni espacios. El mismo valor se u
 
 ## Publicación en GitHub Pages
 
-`.github/workflows/deploy-pages.yml` compila el frontend estático en cada push a `main` y lo publica en **https://sergiot24.github.io/lingerie-luxury/** (mismo esquema que `dysmediagroup`). La compilación usa `VITE_DEMO=true` y `VITE_BASE_PATH=/lingerie-luxury/`, con `frontend/public/404.html` para que las rutas profundas funcionen al recargar.
+El sitio online está en **https://sergiot24.github.io/lingerie-luxury/** (mismo esquema que `dysmediagroup`). La compilación usa `VITE_DEMO=true` y `VITE_BASE_PATH=/lingerie-luxury/`, con `frontend/public/404.html` para que las rutas profundas funcionen al recargar. Hay dos vías configuradas:
+
+- **Rama `gh-pages` (fuente actual de Pages)**: contiene el build estático listo para servir. Para actualizarlo después de cambios en el frontend, desde `frontend/` ejecutá con `VITE_DEMO=true` y `VITE_BASE_PATH=/lingerie-luxury/` un `npm run build` y subí el contenido de `dist/` a `gh-pages`.
+- **`.github/workflows/deploy-pages.yml`**: compila y publica automáticamente en cada push a `main` (o manualmente con *Run workflow*). Si se ejecuta, GitHub Pages pasa a usar el artefacto del workflow en vez de la rama `gh-pages`.
 
 GitHub Pages **solo sirve archivos estáticos**: esa versión online muestra la tienda completa con el catálogo de `catalogo.json`, el carrito, favoritos, el botón de WhatsApp y el panel admin en memoria (los cambios no persisten al recargar). Para el sitio con base de datos, pedidos reales y panel persistente hay que correr el backend Flask + PostgreSQL en un host con servidor (y apuntar `VITE_API_URL` a esa API HTTPS).
 
