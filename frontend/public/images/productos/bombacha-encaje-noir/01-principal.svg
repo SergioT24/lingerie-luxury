@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-label="Bombacha Encaje Noir — Vista principal">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3e6de"/><stop offset="1" stop-color="#dcbfa9"/>
+    </linearGradient>
+    <radialGradient id="luz" cx="72%" cy="24%" r="68%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#luz)"/>
+  <circle cx="526" cy="314" r="168" fill="#9a5c56" opacity=".14"/>
+  <circle cx="526" cy="314" r="236" fill="none" stroke="#9a5c56" stroke-width="1.2" opacity=".4"/>
+  <circle cx="526" cy="314" r="300" fill="none" stroke="#9a5c56" stroke-width="1" opacity=".22"/>
+  <g fill="none" stroke="#9a5c56" stroke-width="1.6" opacity=".6">
+    <path d="M110 492 C 250 352, 550 352, 690 492"/>
+    <path d="M160 567 C 280 457, 520 457, 640 567"/>
+    <path d="M212 640 C 312 562, 488 562, 588 640"/>
+  </g>
+  <line x1="56" y1="112" x2="56" y2="760" stroke="#2b1f1a" stroke-width="1" opacity=".18"/>
+  
+  <text x="56" y="72" font-family="Georgia, 'Times New Roman', serif" font-size="18" letter-spacing="5" fill="#2b1f1a" opacity=".85">LINGERIE LUXURY</text>
+  <text x="56" y="98" font-family="Arial, Helvetica, sans-serif" font-size="11" letter-spacing="3" fill="#2b1f1a" opacity=".55">IMAGEN DE EJEMPLO</text>
+  <text x="744" y="870" text-anchor="end" font-family="Georgia, 'Times New Roman', serif" font-size="88" fill="#9a5c56" opacity=".28">01</text>
+  <text x="56" y="810" font-family="Georgia, 'Times New Roman', serif" font-size="46" fill="#2b1f1a">Bombacha Encaje</text><text x="56" y="862" font-family="Georgia, 'Times New Roman', serif" font-size="46" fill="#2b1f1a">Noir</text>
+  <text x="56" y="936" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="4" fill="#2b1f1a" opacity=".65">BOMBACHAS · VISTA PRINCIPAL</text>
+</svg>

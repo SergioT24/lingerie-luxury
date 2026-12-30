@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Lingerie Luxury — Tema visual (Tailwind v4)
+   En v4 la configuración vive acá, no en tailwind.config.js.
+   ============================================================ */
+@theme {
+  --font-sans: "Jost", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+
+  --color-cream: #fae7df;
+  --color-shell: #f5ded4;
+  --color-blush: #edcfc3;
+  --color-sand: #d9b5a6;
+  --color-ink: #1c1917;
+  --color-wine: #7d2340;
+  --color-wine-dark: #5c172e;
+  --color-gold: #b08a63;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+    font-weight: 300;
+  }
+
+  img {
+    color: transparent;
+  }
+
+  ::selection {
+    background-color: var(--color-wine);
+    color: var(--color-cream);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-wine);
+    outline-offset: 2px;
+  }
+
+  summary {
+    list-style: none;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@layer utilities {
+  .contenedor {
+    @apply mx-auto w-full max-w-[1360px] px-5 sm:px-8 lg:px-12;
+  }
+
+  .titulo-seccion {
+    @apply font-display text-[32px] font-medium leading-[1.05] tracking-tight sm:text-4xl lg:text-[44px];
+  }
+
+  .etiqueta {
+    @apply text-[11px] font-medium uppercase tracking-[0.22em];
+  }
+
+  .enlace-nav {
+    @apply text-[12px] font-medium uppercase tracking-[0.18em] text-ink/80 transition-colors hover:text-wine;
+  }
+
+  .campo {
+    @apply w-full rounded-none border border-ink/15 bg-white/70 px-4 py-3 text-sm font-light text-ink outline-none transition-colors placeholder:text-ink/35 focus:border-wine;
+  }
+
+  .sin-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .sin-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes aparecer-derecha {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes aparecer-arriba {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animar-aparecer {
+  animation: aparecer 0.45s ease both;
+}
+
+.animar-derecha {
+  animation: aparecer-derecha 0.3s ease both;
+}
+
+.animar-arriba {
+  animation: aparecer-arriba 0.2s ease both;
+}
+
+.animar-girar {
+  animation: girar 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animar-aparecer,
+  .animar-derecha,
+  .animar-arriba {
+    animation: none;
+  }
+}

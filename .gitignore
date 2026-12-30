@@ -1,0 +1,39 @@
+# Dependencias y builds
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Python / backend
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+instance/
+*.sqlite3
+
+# Variables de entorno (NUNCA subir credenciales)
+.env
+.env.*
+!.env.example
+
+# Media subida por usuarios y generada por seed.py (se regenera / se respalda aparte)
+backend/media/*
+!backend/media/.gitkeep
+!backend/media/**/.gitkeep
+
+# Logs y sistema
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+.idea/

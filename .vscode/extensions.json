@@ -1,0 +1,11 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "ms-python.python",
+    "ms-python.debugpy",
+    "batisteo.vscode-django",
+    "mountainloop.vscode-flask"
+  ]
+}

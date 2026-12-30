@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img" aria-label="Bodys">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e6e0dc"/><stop offset="1" stop-color="#b9a69a"/>
+    </linearGradient>
+    <radialGradient id="luz" cx="75%" cy="20%" r="70%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".5"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#bg)"/>
+  <rect width="800" height="1000" fill="url(#luz)"/>
+  <circle cx="545" cy="330" r="190" fill="#7d2340" opacity=".15"/>
+  <circle cx="545" cy="330" r="262" fill="none" stroke="#7d2340" stroke-width="1.2" opacity=".4"/>
+  <circle cx="545" cy="330" r="336" fill="none" stroke="#7d2340" stroke-width="1" opacity=".2"/>
+  <g fill="none" stroke="#7d2340" stroke-width="1.8" opacity=".55">
+    <path d="M120 520 C 260 390, 540 390, 680 520"/>
+    <path d="M170 592 C 290 490, 510 490, 630 592"/>
+  </g>
+  
+  <text x="56" y="72" font-family="Georgia, 'Times New Roman', serif" font-size="18" letter-spacing="5" fill="#201a17" opacity=".85">LINGERIE LUXURY</text>
+  <text x="56" y="98" font-family="Arial, Helvetica, sans-serif" font-size="11" letter-spacing="3" fill="#201a17" opacity=".55">IMAGEN DE EJEMPLO</text>
+  <text x="56" y="712" font-family="Arial, Helvetica, sans-serif" font-size="13" letter-spacing="4" fill="#201a17" opacity=".6">COLECCIÓN</text>
+  <text x="56" y="820" font-family="Georgia, 'Times New Roman', serif" font-size="72" fill="#201a17">Bodys</text>
+  <text x="56" y="936" font-family="Arial, Helvetica, sans-serif" font-size="14" letter-spacing="2" fill="#201a17" opacity=".65">Bodys de encaje y satén para usar solos o debajo de tus looks …</text>
+</svg>

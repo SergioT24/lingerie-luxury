@@ -1,0 +1,390 @@
+{
+  "categorias": [
+    {
+      "id": 1,
+      "nombre": "Conjuntos",
+      "slug": "conjuntos",
+      "descripcion": "Conjuntos de corpiño y bombacha que combinan encaje, satén y microfibra.",
+      "imagen": "categorias/conjuntos.svg",
+      "orden": 1
+    },
+    {
+      "id": 2,
+      "nombre": "Corpiños",
+      "slug": "corpinios",
+      "descripcion": "Corpiños con y sin arco, push-up y triángulo para acompañar tu silueta.",
+      "imagen": "categorias/corpinios.svg",
+      "orden": 2
+    },
+    {
+      "id": 3,
+      "nombre": "Bombachas",
+      "slug": "bombachas",
+      "descripcion": "Bombachas de encaje, algodón y seamless. Comodidad y diseño en cada detalle.",
+      "imagen": "categorias/bombachas.svg",
+      "orden": 3
+    },
+    {
+      "id": 4,
+      "nombre": "Bodys",
+      "slug": "bodys",
+      "descripcion": "Bodys de encaje y satén para usar solos o debajo de tus looks favoritos.",
+      "imagen": "categorias/bodys.svg",
+      "orden": 4
+    },
+    {
+      "id": 5,
+      "nombre": "Pijamas",
+      "slug": "pijamas",
+      "descripcion": "Pijamas y ropa de dormir en satén y algodón para tus noches.",
+      "imagen": "categorias/pijamas.svg",
+      "orden": 5
+    },
+    {
+      "id": 6,
+      "nombre": "Accesorios",
+      "slug": "accesorios",
+      "descripcion": "Batas, medias y detalles que completan tu conjunto.",
+      "imagen": "categorias/accesorios.svg",
+      "orden": 6
+    }
+  ],
+  "banners": [
+    {
+      "id": 1,
+      "titulo": "Nueva colección de encaje",
+      "subtitulo": "Piezas pensadas para verte y sentirte increíble.",
+      "imagen_desktop": "banners/hero-01-desktop.svg",
+      "imagen_mobile": "banners/hero-01-mobile.svg",
+      "enlace": "/coleccion/nuevos-ingresos",
+      "texto_boton": "Ver novedades",
+      "ubicacion": "home_hero",
+      "orden": 1,
+      "tema": "noir"
+    },
+    {
+      "id": 2,
+      "titulo": "Hasta 25% OFF en piezas seleccionadas",
+      "subtitulo": "Renová tu lencería con nuestros clásicos de siempre.",
+      "imagen_desktop": "banners/hero-02-desktop.svg",
+      "imagen_mobile": "banners/hero-02-mobile.svg",
+      "enlace": "/coleccion/outlet",
+      "texto_boton": "Ir a promos",
+      "ubicacion": "home_hero",
+      "orden": 2,
+      "tema": "rose"
+    },
+    {
+      "id": 3,
+      "titulo": "Hecho para sentirte única",
+      "subtitulo": "Encaje, satén y comodidad en cada detalle.",
+      "imagen_desktop": "banners/editorial-01.svg",
+      "imagen_mobile": "banners/editorial-01.svg",
+      "enlace": "/institucional/quienes-somos",
+      "texto_boton": "Conocé Lingerie Luxury",
+      "ubicacion": "home_editorial",
+      "orden": 1,
+      "tema": "cream"
+    },
+    {
+      "id": 4,
+      "titulo": "Promos",
+      "subtitulo": "Últimas piezas · Hasta 25% OFF",
+      "imagen_desktop": "banners/outlet-01.svg",
+      "imagen_mobile": "banners/outlet-01.svg",
+      "enlace": "/coleccion/outlet",
+      "texto_boton": "Ver promos",
+      "ubicacion": "home_outlet",
+      "orden": 1,
+      "tema": "wine"
+    }
+  ],
+  "productos": [
+    {
+      "id": 1,
+      "nombre": "Conjunto Encaje Noir",
+      "slug": "conjunto-encaje-noir",
+      "categoria_slug": "conjuntos",
+      "sku": "LL-CON-001",
+      "precio": 54900,
+      "precio_anterior": 64900,
+      "descripcion_corta": "Conjunto de corpiño con arco y bombacha de encaje francés.",
+      "descripcion": "Un clásico que nunca falla. Corpiño con arco y copa forrada de encaje francés, más bombacha con detalle de moño satinado. Ajuste perfecto y sostén real para usarlo todo el día.",
+      "destacado": true,
+      "nuevo": true,
+      "imagenes": [
+        { "archivo": "productos/conjunto-encaje-noir/01-principal.svg", "alt": "Conjunto Encaje Noir, vista principal", "orden": 1, "principal": true },
+        { "archivo": "productos/conjunto-encaje-noir/02-espalda.svg", "alt": "Conjunto Encaje Noir, vista alternativa", "orden": 2, "principal": false },
+        { "archivo": "productos/conjunto-encaje-noir/03-detalle.svg", "alt": "Conjunto Encaje Noir, detalle de encaje", "orden": 3, "principal": false }
+      ],
+      "variantes": [
+        { "talle": "S", "color": "Negro", "color_hex": "#1c1917", "stock": 8 },
+        { "talle": "M", "color": "Negro", "color_hex": "#1c1917", "stock": 5 },
+        { "talle": "L", "color": "Negro", "color_hex": "#1c1917", "stock": 6 },
+        { "talle": "S", "color": "Vino", "color_hex": "#7d2340", "stock": 4 },
+        { "talle": "M", "color": "Vino", "color_hex": "#7d2340", "stock": 0 },
+        { "talle": "L", "color": "Vino", "color_hex": "#7d2340", "stock": 3 }
+      ]
+    },
+    {
+      "id": 2,
+      "nombre": "Conjunto Satén Aurora",
+      "slug": "conjunto-saten-aurora",
+      "categoria_slug": "conjuntos",
+      "sku": "LL-CON-002",
+      "precio": 59900,
+      "precio_anterior": null,
+      "descripcion_corta": "Conjunto de bralette y culotte en satén con detalles de encaje.",
+      "descripcion": "Suavidad y brillo en una sola pieza. Bralette de satén con tirantes regulables y culotte de tiro alto con elástico de encaje. Ideal para regalar o regalarte.",
+      "destacado": true,
+      "nuevo": true,
+      "imagenes": [
+        { "archivo": "productos/conjunto-saten-aurora/01-principal.svg", "alt": "Conjunto Satén Aurora, vista principal", "orden": 1, "principal": true },
+        { "archivo": "productos/conjunto-saten-aurora/02-espalda.svg", "alt": "Conjunto Satén Aurora, vista alternativa", "orden": 2, "principal": false },
+        { "archivo": "productos/conjunto-saten-aurora/03-detalle.svg", "alt": "Conjunto Satén Aurora, detalle de satén", "orden": 3, "principal": false }
+      ],
+      "variantes": [
+        { "talle": "S", "color": "Champagne", "color_hex": "#d9b99b", "stock": 6 },
+        { "talle": "M", "color": "Champagne", "color_hex": "#d9b99b", "stock": 9 },
+        { "talle": "L", "color": "Champagne", "color_hex": "#d9b99b", "stock": 4 },
+        { "talle": "S", "color": "Negro", "color_hex": "#1c1917", "stock": 5 },
+        { "talle": "M", "color": "Negro", "color_hex": "#1c1917", "stock": 7 },
+        { "talle": "L", "color": "Negro", "color_hex": "#1c1917", "stock": 2 }
+      ]
+    },
+    {
+      "id": 3,
+      "nombre": "Corpiño Push-Up Velvet",
+      "slug": "corpinio-push-up-velvet",
+      "categoria_slug": "corpinios",
+      "sku": "LL-COR-001",
+      "precio": 32900,
+      "precio_anterior": null,
+      "descripcion_corta": "Corpiño push-up con aros y copa preformada en microfibra velvet.",
+      "descripcion": "Realzá tu silueta con copas preformadas y aros forrados. Microfibra velvet súper suave al tacto y tirantes regulables. Sin relleno.",
+      "destacado": true,
+      "nuevo": false,
+      "imagenes": [
+        { "archivo": "productos/corpinio-push-up-velvet/01-principal.svg", "alt": "Corpiño Push-Up Velvet, vista principal", "orden": 1, "principal": true },
+        { "archivo": "productos/corpinio-push-up-velvet/02-detalle.svg", "alt": "Corpiño Push-Up Velvet, detalle", "orden": 2, "principal": false }
+      ],
+      "variantes": [
+        { "talle": "85A", "color": "Negro", "color_hex": "#1c1917", "stock": 6 },
+        { "talle": "90A", "color": "Negro", "color_hex": "#1c1917", "stock": 4 },
+        { "talle": "95B", "color": "Negro", "color_hex": "#1c1917", "stock": 5 },
+        { "talle": "85A", "color": "Vino", "color_hex": "#7d2340", "stock": 3 },
+        { "talle": "90A", "color": "Vino", "color_hex": "#7d2340", "stock": 2 },
+        { "talle": "95B", "color": "Vino", "color_hex": "#7d2340", "stock": 4 }
+      ]
+    },
+    {
+      "id": 4,
+      "nombre": "Corpiño Encaje Rosé",
+      "slug": "corpinio-encaje-rose",
+      "categoria_slug": "corpinios",
+      "sku": "LL-COR-002",
+      "precio": 29900,
+      "precio_anterior": 36900,
+      "descripcion_corta": "Corpiño triangular sin arco de encaje con detalles de puntilla.",
+      "descripcion": "Liviano y delicado. Corpiño triangular sin arco, con encaje elástico y puntilla francesa. Acompaña la forma natural del busto.",
+      "destacado": false,
+      "nuevo": false,
+      "imagenes": [
+        { "archivo": "productos/corpinio-encaje-rose/01-principal.svg", "alt": "Corpiño Encaje Rosé, vista principal", "orden": 1, "principal": true },
+        { "archivo": "productos/corpinio-encaje-rose/02-detalle.svg", "alt": "Corpiño Encaje Rosé, detalle", "orden": 2, "principal": false }
+      ],
+      "variantes": [
+        { "talle": "85A", "color": "Rosé", "color_hex": "#c98a8a", "stock": 4 },
+        { "talle": "90A", "color": "Rosé", "color_hex": "#c98a8a", "stock": 5 },
+        { "talle": "95B", "color": "Rosé", "color_hex": "#c98a8a", "stock": 2 },
+        { "talle": "85A", "color": "Negro", "color_hex": "#1c1917", "stock": 2 },
+        { "talle": "90A", "color": "Negro", "color_hex": "#1c1917", "stock": 3 },
+        { "talle": "95B", "color": "Negro", "color_hex": "#1c1917", "stock": 0 }
+      ]
+    },
+    {
+      "id": 5,
+      "nombre": "Bombacha Encaje Noir",
+      "slug": "bombacha-encaje-noir",
+      "categoria_slug": "bombachas",
+      "sku": "LL-BOM-001",
+      "precio": 14900,
+      "precio_anterior": null,
+      "descripcion_corta": "Bombacha culotte de encaje francés con tiro alto.",
+      "descripcion": "Cómoda, bella y atemporal. Culotte de tiro alto con encaje francés que no marca y se adapta a tu cuerpo. Combiná con tu corpiño favorito.",
+      "destacado": true,
+      "nuevo": false,
+      "imagenes": [
+        { "archivo": "productos/bombacha-encaje-noir/01-principal.svg", "alt": "Bombacha Encaje Noir, vista principal", "orden": 1, "principal": true },
+        { "archivo": "productos/bombacha-encaje-noir/02-detalle.svg", "alt": "Bombacha Encaje Noir, detalle", "orden": 2, "principal": false }
+      ],
+      "variantes": [
+        { "talle": "S", "color": "Negro", "color_hex": "#1c1917", "stock": 10 },
+        { "talle": "M", "color": "Negro", "color_hex": "#1c1917", "stock": 8 },
+        { "talle": "L", "color": "Negro", "color_hex": "#1c1917", "stock": 6 },
+        { "talle": "S", "color": "Vino", "color_hex": "#7d2340", "stock": 5 },
+        { "talle": "M", "color": "Vino", "color_hex": "#7d2340", "stock": 4 },
+        { "talle": "L", "color": "Vino", "color_hex": "#7d2340", "stock": 2 }
+      ]
+    },
+    {
+      "id": 6,
+      "nombre": "Bombacha Seamless Nude",
+      "slug": "bombacha-seamless-nude",
+      "categoria_slug": "bombachas",
+      "sku": "LL-BOM-002",
+      "precio": 11900,
+      "precio_anterior": null,
+      "descripcion_corta": "Bombacha sin costuras de microfibra, invisible bajo la ropa.",
+      "descripcion": "Olvidate de las marcas. Tejido seamless con terminación láser, tiro medio y corte cubritivo. Perfecta para todos los días.",
+      "destacado": false,
+      "nuevo": true,
+      "imagenes": [
+        { "archivo": "productos/bombacha-seamless-nude/01-principal.svg", "alt": "Bombacha Seamless Nude, vista principal", "orden": 1, "principal": true },
+        { "archivo": "productos/bombacha-seamless-nude/02-detalle.svg", "alt": "Bombacha Seamless Nude, detalle", "orden": 2, "principal": false }
+      ],
+      "variantes": [
+        { "talle": "S", "color": "Nude", "color_hex": "#d8b49c", "stock": 12 },
+        { "talle": "M", "color": "Nude", "color_hex": "#d8b49c", "stock": 10 },
+        { "talle": "L", "color": "Nude", "color_hex": "#d8b49c", "stock": 7 },
+        { "talle": "S", "color": "Negro", "color_hex": "#1c1917", "stock": 8 },
+        { "talle": "M", "color": "Negro", "color_hex": "#1c1917", "stock": 6 },
+        { "talle": "L", "color": "Negro", "color_hex": "#1c1917", "stock": 4 }
+      ]
+    },
+    {
+      "id": 7,
+      "nombre": "Body Encaje Étoile",
+      "slug": "body-encaje-etoile",
+      "categoria_slug": "bodys",
+      "sku": "LL-BOD-001",
+      "precio": 47900,
+      "precio_anterior": null,
+      "descripcion_corta": "Body de encaje con escote profundo y tiradores regulables.",
+      "descripcion": "Pensado para usar solo o como capa interior. Body de encaje elastizado con copas triangulares, tiradores regulables y cierre a presión en la base.",
+      "destacado": true,
+      "nuevo": true,
+      "imagenes": [
+        { "archivo": "productos/body-encaje-etoile/01-principal.svg", "alt": "Body Encaje Étoile, vista principal", "orden": 1, "principal": true },
+        { "archivo": "productos/body-encaje-etoile/02-espalda.svg", "alt": "Body Encaje Étoile, vista alternativa", "orden": 2, "principal": false },
+        { "archivo": "productos/body-encaje-etoile/03-detalle.svg", "alt": "Body Encaje Étoile, detalle de encaje", "orden": 3, "principal": false }
+      ],
+      "variantes": [
+        { "talle": "S", "color": "Negro", "color_hex": "#1c1917", "stock": 5 },
+        { "talle": "M", "color": "Negro", "color_hex": "#1c1917", "stock": 6 },
+        { "talle": "L", "color": "Negro", "color_hex": "#1c1917", "stock": 3 },
+        { "talle": "S", "color": "Vino", "color_hex": "#7d2340", "stock": 2 },
+        { "talle": "M", "color": "Vino", "color_hex": "#7d2340", "stock": 3 },
+        { "talle": "L", "color": "Vino", "color_hex": "#7d2340", "stock": 0 }
+      ]
+    },
+    {
+      "id": 8,
+      "nombre": "Body Satén Midnight",
+      "slug": "body-saten-midnight",
+      "categoria_slug": "bodys",
+      "sku": "LL-BOD-002",
+      "precio": 52900,
+      "precio_anterior": 62900,
+      "descripcion_corta": "Body de satén con cuello halter y escote cruzado.",
+      "descripcion": "Elegante y versátil. Satén de caída fluida, escote cruzado y cierre invisible en la espalda. Usalo con pantalón de sastrería para una salida.",
+      "destacado": false,
+      "nuevo": false,
+      "imagenes": [
+        { "archivo": "productos/body-saten-midnight/01-principal.svg", "alt": "Body Satén Midnight, vista principal", "orden": 1, "principal": true },
+        { "archivo": "productos/body-saten-midnight/02-espalda.svg", "alt": "Body Satén Midnight, vista alternativa", "orden": 2, "principal": false }
+      ],
+      "variantes": [
+        { "talle": "S", "color": "Negro", "color_hex": "#1c1917", "stock": 4 },
+        { "talle": "M", "color": "Negro", "color_hex": "#1c1917", "stock": 6 },
+        { "talle": "L", "color": "Negro", "color_hex": "#1c1917", "stock": 2 }
+      ]
+    },
+    {
+      "id": 9,
+      "nombre": "Pijama Satén Champagne",
+      "slug": "pijama-saten-champagne",
+      "categoria_slug": "pijamas",
+      "sku": "LL-PIJ-001",
+      "precio": 64900,
+      "precio_anterior": null,
+      "descripcion_corta": "Pijama de satén: camisa de solapa y pantalón con elástico.",
+      "descripcion": "Noches de película. Camisa de satén con solapa y botones nacarados, pantalón de pierna ancha con elástico en la cintura y cintas laterales.",
+      "destacado": false,
+      "nuevo": true,
+      "imagenes": [
+        { "archivo": "productos/pijama-saten-champagne/01-principal.svg", "alt": "Pijama Satén Champagne, vista principal", "orden": 1, "principal": true },
+        { "archivo": "productos/pijama-saten-champagne/02-detalle.svg", "alt": "Pijama Satén Champagne, detalle", "orden": 2, "principal": false }
+      ],
+      "variantes": [
+        { "talle": "S", "color": "Champagne", "color_hex": "#d9b99b", "stock": 5 },
+        { "talle": "M", "color": "Champagne", "color_hex": "#d9b99b", "stock": 7 },
+        { "talle": "L", "color": "Champagne", "color_hex": "#d9b99b", "stock": 3 }
+      ]
+    },
+    {
+      "id": 10,
+      "nombre": "Pijama Algodón Perla",
+      "slug": "pijama-algodon-perla",
+      "categoria_slug": "pijamas",
+      "sku": "LL-PIJ-002",
+      "precio": 49900,
+      "precio_anterior": 58900,
+      "descripcion_corta": "Pijama de algodón peinado: musculosa y short con puntilla.",
+      "descripcion": "Frescura y suavidad para descansar. Musculosa de algodón peinado con puntilla y short con elástico. Tejido liviano, ideal para media estación.",
+      "destacado": false,
+      "nuevo": false,
+      "imagenes": [
+        { "archivo": "productos/pijama-algodon-perla/01-principal.svg", "alt": "Pijama Algodón Perla, vista principal", "orden": 1, "principal": true },
+        { "archivo": "productos/pijama-algodon-perla/02-detalle.svg", "alt": "Pijama Algodón Perla, detalle", "orden": 2, "principal": false }
+      ],
+      "variantes": [
+        { "talle": "S", "color": "Perla", "color_hex": "#ece6df", "stock": 6 },
+        { "talle": "M", "color": "Perla", "color_hex": "#ece6df", "stock": 8 },
+        { "talle": "L", "color": "Perla", "color_hex": "#ece6df", "stock": 4 }
+      ]
+    },
+    {
+      "id": 11,
+      "nombre": "Bata Encaje Bianca",
+      "slug": "bata-encaje-bianca",
+      "categoria_slug": "accesorios",
+      "sku": "LL-ACC-001",
+      "precio": 39900,
+      "precio_anterior": null,
+      "descripcion_corta": "Bata estilo kimono de encaje y satén, largo medio.",
+      "descripcion": "El complemento perfecto para tus noches. Bata estilo kimono con mangas amplias, cinturón satinado y detalles de encaje en los puños.",
+      "destacado": true,
+      "nuevo": false,
+      "imagenes": [
+        { "archivo": "productos/bata-encaje-bianca/01-principal.svg", "alt": "Bata Encaje Bianca, vista principal", "orden": 1, "principal": true },
+        { "archivo": "productos/bata-encaje-bianca/02-detalle.svg", "alt": "Bata Encaje Bianca, detalle", "orden": 2, "principal": false }
+      ],
+      "variantes": [
+        { "talle": "S", "color": "Marfil", "color_hex": "#efe7da", "stock": 4 },
+        { "talle": "M", "color": "Marfil", "color_hex": "#efe7da", "stock": 5 },
+        { "talle": "L", "color": "Marfil", "color_hex": "#efe7da", "stock": 2 }
+      ]
+    },
+    {
+      "id": 12,
+      "nombre": "Set Medias Velvet",
+      "slug": "set-medias-velvet",
+      "categoria_slug": "accesorios",
+      "sku": "LL-ACC-002",
+      "precio": 9900,
+      "precio_anterior": 12900,
+      "descripcion_corta": "Set de medias apuntadas de microfibra 40 denier.",
+      "descripcion": "Detalle extra. Set de dos pares de medias hasta el muslo con banda de encaje antideslizante. Microfibra opaca 40 denier.",
+      "destacado": false,
+      "nuevo": false,
+      "imagenes": [
+        { "archivo": "productos/set-medias-velvet/01-principal.svg", "alt": "Set Medias Velvet, vista principal", "orden": 1, "principal": true }
+      ],
+      "variantes": [
+        { "talle": "Único", "color": "Negro", "color_hex": "#1c1917", "stock": 15 },
+        { "talle": "Único", "color": "Vino", "color_hex": "#7d2340", "stock": 10 }
+      ]
+    }
+  ]
+}

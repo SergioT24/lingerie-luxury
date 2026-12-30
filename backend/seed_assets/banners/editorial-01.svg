@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500" role="img" aria-label="Hecho para sentirte única — imagen de ejemplo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3ebe2"/><stop offset="1" stop-color="#d9c3b2"/>
+    </linearGradient>
+    <radialGradient id="luz" cx="76%" cy="30%" r="72%">
+      <stop offset="0" stop-color="#7d2340" stop-opacity=".5"/><stop offset="1" stop-color="#7d2340" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#bg)"/>
+  <rect width="1200" height="1500" fill="url(#luz)"/>
+  <circle cx="912" cy="630" r="400" fill="#7d2340" opacity=".16"/>
+  <circle cx="912" cy="630" r="560" fill="none" stroke="#2a1c1c" stroke-width="2" opacity=".28"/>
+  <circle cx="912" cy="630" r="746.6666666666666" fill="none" stroke="#2a1c1c" stroke-width="1.5" opacity=".16"/>
+  <g fill="none" stroke="#2a1c1c" stroke-width="2.2" opacity=".35">
+    <path d="M504 1170 C 672.0000000000001 750, 1008 750, 1176 1080"/>
+    <path d="M552 1320 C 720 960, 983.9999999999999 960, 1128 1260"/>
+    <path d="M600 1470 C 756 1170, 960 1170, 1080 1440"/>
+  </g>
+  <text x="110" y="124" font-family="Georgia, 'Times New Roman', serif" font-size="24" letter-spacing="8" fill="#2a1c1c" opacity=".85">LINGERIE LUXURY</text>
+  <text x="1090" y="124" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="16" letter-spacing="4" fill="#2a1c1c" opacity=".6">IMAGEN DE EJEMPLO · EDITORIAL</text>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350" role="img" aria-label="Hasta 25% OFF en piezas seleccionadas — imagen de ejemplo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e9d4d0"/><stop offset="1" stop-color="#b98088"/>
+    </linearGradient>
+    <radialGradient id="luz" cx="70%" cy="30%" r="72%">
+      <stop offset="0" stop-color="#7d2340" stop-opacity=".5"/><stop offset="1" stop-color="#7d2340" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1080" height="1350" fill="url(#bg)"/>
+  <rect width="1080" height="1350" fill="url(#luz)"/>
+  <circle cx="820.8" cy="567" r="360" fill="#7d2340" opacity=".16"/>
+  <circle cx="820.8" cy="567" r="504" fill="none" stroke="#2a1c1c" stroke-width="2" opacity=".28"/>
+  <circle cx="820.8" cy="567" r="672" fill="none" stroke="#2a1c1c" stroke-width="1.5" opacity=".16"/>
+  <g fill="none" stroke="#2a1c1c" stroke-width="2.2" opacity=".35">
+    <path d="M453.59999999999997 1053 C 604.8000000000001 675, 907.1999999999999 675, 1058.4 972"/>
+    <path d="M496.8 1188 C 648 864, 885.5999999999999 864, 1015.1999999999999 1134"/>
+    <path d="M540 1323 C 680.4 1053, 864 1053, 972 1296"/>
+  </g>
+  <text x="70" y="84" font-family="Georgia, 'Times New Roman', serif" font-size="26" letter-spacing="8" fill="#2a1c1c" opacity=".85">LINGERIE LUXURY</text>
+  <text x="1010" y="84" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="18" letter-spacing="4" fill="#2a1c1c" opacity=".6">IMAGEN DE EJEMPLO · HERO</text>
+</svg>
