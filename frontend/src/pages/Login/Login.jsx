@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/authContexto'
-import { USUARIOS_DEMO, reenviarMfaAdminApi, solicitarResetApi } from '../../api/auth'
+import { USUARIOS_DEMO, solicitarResetApi } from '../../api/auth'
 import { MODO_DEMO } from '../../api/catalogo'
 import { mensajeDeError } from '../../api/client'
 import { Boton } from '../../components/ui/Boton'
@@ -9,7 +9,7 @@ import { Icono } from '../../components/ui/Icono'
 import { rutaImagenPublica } from '../../utils/imagenes'
 
 export default function Login() {
-  const { login, loginGoogle, autenticado } = useAuth()
+  const { login, loginMfa, loginGoogle, autenticado } = useAuth()
   const googleBoton = useRef(null)
   const navigate = useNavigate()
   const location = useLocation()
@@ -18,8 +18,9 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [codigoMfa, setCodigoMfa] = useState('')
+  const [mfaPendiente, setMfaPendiente] = useState(false)
+  const [mfaEmail, setMfaEmail] = useState('')
   const [resetEnviado, setResetEnviado] = useState(false)
-  const [mfaEnviado, setMfaEnviado] = useState(false)
   const [mostrarPassword, setMostrarPassword] = useState(false)
   const [error, setError] = useState(null)
   const [enviando, setEnviando] = useState(false)
@@ -42,6 +43,10 @@ export default function Login() {
             const usuario = await loginGoogle(credential)
             if (usuario) navigate(usuario.rol === 'ADMIN' ? '/admin' : '/cuenta', { replace: true })
           } catch (err) {
+            if (err?.response?.data?.mfa_requerido) {
+              setMfaPendiente(true)
+              setMfaEmail(err.response.data.email || '')
+            }
             setError(mensajeDeError(err, 'No pudimos iniciar sesión con Google.'))
           } finally {
             setEnviando(false)
@@ -68,10 +73,16 @@ export default function Login() {
     setError(null)
     setEnviando(true)
     try {
-      const usuario = await login(email.trim(), password, codigoMfa)
+      const usuario = mfaPendiente
+        ? await loginMfa(mfaEmail || email.trim(), codigoMfa)
+        : await login(email.trim(), password)
       if (usuario) navigate(usuario.rol === 'ADMIN' ? '/admin' : destino, { replace: true })
       else if (MODO_DEMO) throw new Error('Modo demo: el ingreso no verifica cuentas reales.')
     } catch (err) {
+      if (err?.response?.data?.mfa_requerido) {
+        setMfaPendiente(true)
+        setMfaEmail(err.response.data.email || email.trim())
+      }
       setError(mensajeDeError(err, 'Email o contraseña incorrectos.'))
     } finally {
       setEnviando(false)
@@ -85,16 +96,6 @@ export default function Login() {
       setResetEnviado(true)
     } catch (err) {
       setError(mensajeDeError(err, 'No pudimos solicitar el restablecimiento.'))
-    }
-  }
-
-  const reenviarMfa = async () => {
-    setError(null)
-    try {
-      await reenviarMfaAdminApi(email.trim())
-      setMfaEnviado(true)
-    } catch (err) {
-      setError(mensajeDeError(err, 'No pudimos solicitar el enlace de seguridad.'))
     }
   }
 
@@ -160,17 +161,6 @@ export default function Login() {
                     placeholder="Tu contraseña"
                     className="campo pr-12"
                   />
-                  <input
-                    name="codigoMfa"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    value={codigoMfa}
-                    onChange={(evento) => setCodigoMfa(evento.target.value.trim().toUpperCase().slice(0, 10))}
-                    placeholder="Código 2FA o recuperación"
-                    aria-label="Código de verificación en dos pasos"
-                    className="campo mt-3"
-                  />
                   <button
                     type="button"
                     onClick={() => setMostrarPassword((visible) => !visible)}
@@ -181,6 +171,26 @@ export default function Login() {
                   </button>
                 </div>
               </div>
+
+              {mfaPendiente && (
+                <div>
+                  <label htmlFor="login-mfa" className="etiqueta text-[10px] text-ink/55">
+                    Código enviado por correo
+                  </label>
+                  <input
+                    id="login-mfa"
+                    name="codigoMfa"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={codigoMfa}
+                    onChange={(evento) => setCodigoMfa(evento.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="6 dígitos"
+                    className="campo mt-2 text-base tracking-[0.25em]"
+                  />
+                  <p className="mt-2 text-xs font-light text-ink/55">Vence en 10 minutos. Para recibir otro código, ingresá nuevamente usuario y contraseña.</p>
+                </div>
+              )}
 
               {error && (
                 <p role="alert" className="border border-wine/25 bg-wine/5 px-4 py-3 text-sm font-light text-wine">
@@ -205,8 +215,6 @@ export default function Login() {
             )}
 
             {resetEnviado && <p role="status" className="mt-4 border border-emerald-700/20 bg-emerald-700/5 px-4 py-3 text-sm font-light text-ink/70">Si el correo está registrado, te enviamos instrucciones para restablecer la contraseña.</p>}
-            {!MODO_DEMO && <div className="mt-3 text-center"><button type="button" onClick={reenviarMfa} className="text-[11px] font-light text-ink/50 underline underline-offset-2 hover:text-wine">¿Sos administradora y necesitás configurar 2FA?</button>{mfaEnviado && <p role="status" className="mt-2 text-xs text-ink/60">Si corresponde, enviamos el enlace al correo registrado.</p>}</div>}
-
                   {MODO_DEMO && (
             <div className="mt-7 border border-ink/10 bg-white/50 p-4">
                 <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-ink/55">
@@ -218,7 +226,7 @@ export default function Login() {
                     <li key={cuenta.email} className="flex flex-wrap items-center justify-between gap-2 text-xs font-light text-ink/70">
                       <span>
                         <strong className="font-normal text-ink">{cuenta.email}</strong> · {cuenta.password}{' '}
-                        <span className="text-ink/45">({cuenta.rol === 'ADMIN' ? 'admin' : 'clienta'})</span>
+                        <span className="text-ink/45">({cuenta.rol === 'ADMIN' ? 'admin' : 'usuario'})</span>
                       </span>
                       <button
                         type="button"

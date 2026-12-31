@@ -23,7 +23,7 @@ def listar_categorias():
 
 @public_bp.get('/productos')
 def listar_productos():
-    """Lista productos activos. Filtros opcionales: categoria, outlet, nuevo, destacado, q."""
+    """Lista productos activos. Filtros opcionales: categoria, promos, nuevo, destacado, q."""
     # Carga fotos y variantes por lote para que listar el catálogo no dispare consultas por producto.
     consulta = Producto.query.options(
         selectinload(Producto.imagenes),
@@ -35,7 +35,7 @@ def listar_productos():
     if categoria_slug and categoria_slug != 'todo':
         consulta = consulta.join(Categoria).filter(Categoria.slug == categoria_slug)
 
-    if (request.args.get('outlet') or '').strip().lower() in _VERDADEROS:
+    if (request.args.get('promos') or request.args.get('outlet') or '').strip().lower() in _VERDADEROS:
         consulta = consulta.filter(Producto.precio_anterior.isnot(None), Producto.precio_anterior > Producto.precio)
 
     if (request.args.get('nuevo') or '').strip().lower() in _VERDADEROS:

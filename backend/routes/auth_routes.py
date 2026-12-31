@@ -1,11 +1,7 @@
 """Autenticación: registro verificado, login con MFA y perfil de cuenta."""
-import base64
 from datetime import datetime, timezone
 import jwt
 from sqlalchemy.exc import IntegrityError
-import pyotp
-import qrcode
-import io
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy import func
 from werkzeug.security import check_password_hash
@@ -23,13 +19,10 @@ from services.auth_security_service import (
     registrar_login_fallido,
     enviar_verificacion,
     consumir_verificacion,
+    enviar_codigo_login,
+    consumir_codigo_login,
     token_reset_password,
     consumir_reset_password,
-    enviar_enlace_mfa_admin,
-    intercambiar_enlace_mfa,
-    verificar_totp,
-    codigos_respaldo,
-    consumir_codigo_respaldo,
 )
 from services.correo_service import ErrorCorreo
 from google.oauth2 import id_token
@@ -97,6 +90,20 @@ def login_google():
     if email in administradores:
         usuario.rol = 'ADMIN'
 
+    if usuario.rol == 'ADMIN' and current_app.config.get('MFA_ENFORCE_ADMINS'):
+        try:
+            enviar_codigo_login(usuario)
+            db.session.commit()
+        except ErrorCorreo:
+            db.session.rollback()
+            return jsonify({'error': 'No pudimos enviar el código de acceso. Intentá nuevamente.'}), 503
+        return jsonify({
+            'mfa_requerido': True,
+            'metodo_mfa': 'email',
+            'email': usuario.email,
+            'error': 'Enviamos un código de 6 dígitos a tu correo.',
+        }), 403
+
     db.session.commit()
     limpiar_login_fallido(f"{email}|{request.remote_addr or 'unknown'}")
     return responder_sesion(usuario)
@@ -136,12 +143,6 @@ def register():
             except ErrorCorreo:
                 db.session.rollback()
                 return jsonify({'error': 'No pudimos enviar el enlace. Intentá nuevamente más tarde.'}), 503
-        if existente.rol == 'ADMIN' and existente.email_verificado_en and not existente.mfa_habilitado:
-            try:
-                enviar_enlace_mfa_admin(existente)
-                db.session.commit()
-            except ErrorCorreo:
-                db.session.rollback()
         registrar_login_fallido(clave_rate)
         return jsonify({'mensaje': 'Si el correo está disponible, enviaremos un enlace de verificación.'}), 202
 
@@ -181,14 +182,6 @@ def verificar_email():
         registrar_login_fallido(clave)
         return jsonify({'error': 'El enlace no es válido o venció. Solicitá uno nuevo.'}), 400
     limpiar_login_fallido(clave)
-    aviso_mfa = db.session.info.pop('mfa_setup_notice', None)
-    if aviso_mfa:
-        email, url = aviso_mfa
-        try:
-            correo_service.enviar_correo(email, 'Activá 2FA para el panel · Lingerie Luxury',
-                          f"Tu correo quedó verificado. Para el acceso administrador, configurá 2FA desde este enlace (20 minutos):\n\n{url}")
-        except ErrorCorreo:
-            current_app.logger.exception('Correo verificado, pero falló el envío de setup MFA.')
     return jsonify({'mensaje': 'Correo verificado. Ya podés iniciar sesión.'})
 
 
@@ -210,29 +203,6 @@ def reenviar_verificacion():
     registrar_login_fallido(clave)
     # Respuesta indistinta para evitar enumeración de cuentas.
     return jsonify({'mensaje': 'Si hay una cuenta pendiente con ese correo, enviaremos un nuevo enlace.'}), 202
-
-
-@auth_bp.post('/mfa/resend-setup')
-def reenviar_alta_mfa():
-    """Reenvía el enlace de configuración a un administrador verificado sin revelar existencia de cuenta."""
-    datos = request.get_json(silent=True) or {}
-    email = texto(datos.get('email'), maximo=160).lower()
-    clave = f"mfa|{email}|{request.remote_addr or 'unknown'}"
-    if login_bloqueado(clave):
-        return jsonify({'mensaje': 'Si corresponde, enviaremos el enlace al correo registrado.'}), 202
-    enviado = False
-    if email_valido(email):
-        usuario = Usuario.query.filter(func.lower(Usuario.email) == email).first()
-        if usuario and usuario.rol == 'ADMIN' and usuario.email_verificado_en and not usuario.mfa_habilitado:
-            try:
-                enviar_enlace_mfa_admin(usuario)
-                db.session.commit()
-                enviado = True
-            except ErrorCorreo:
-                db.session.rollback()
-    if not enviado:
-        registrar_login_fallido(clave)
-    return jsonify({'mensaje': 'Si corresponde, enviaremos el enlace al correo registrado.'}), 202
 
 
 @auth_bp.post('/login')
@@ -269,45 +239,50 @@ def login():
     if not usuario.email_verificado_en:
         return jsonify({'error': 'Confirmá tu correo desde el enlace que te enviamos antes de ingresar.'}), 403
 
-    if usuario.rol == 'ADMIN' and current_app.config.get('MFA_ENFORCE_ADMINS') and not usuario.mfa_habilitado:
-        if not usuario.mfa_secreto:
-            ya_iniciado = usuario.email_verificado_en and TokenUnico.query.filter_by(usuario_id=usuario.id, proposito='MFA_SETUP').first()
-            if ya_iniciado:
-                return jsonify({'configurar_mfa': True, 'error': 'Usá el enlace de configuración 2FA que enviamos al correo.'}), 403
+    if usuario.rol == 'ADMIN' and current_app.config.get('MFA_ENFORCE_ADMINS'):
+        codigo = str(datos.get('codigo_mfa') or '')
+        if not codigo:
             try:
-                if current_app.config.get('SMTP_HOST'):
-                    enviar_enlace_mfa_admin(usuario)
-                    db.session.commit()
+                enviar_codigo_login(usuario)
+                db.session.commit()
             except ErrorCorreo:
                 db.session.rollback()
-                return jsonify({'error': 'No pudimos iniciar el alta de 2FA. Contactá al soporte.'}), 503
-        return jsonify({'configurar_mfa': True, 'error': 'El acceso administrador requiere activar 2FA desde el enlace enviado al correo verificado.'}), 403
-
-    if usuario.rol == 'ADMIN' and usuario.mfa_secreto and not usuario.mfa_habilitado:
-        if not verificar_totp(usuario.mfa_secreto, str(datos.get('codigo_mfa') or '')):
+                return jsonify({'error': 'No pudimos enviar el código de acceso. Intentá nuevamente.'}), 503
+            return jsonify({
+                'mfa_requerido': True,
+                'metodo_mfa': 'email',
+                'email': usuario.email,
+                'error': 'Enviamos un código de 6 dígitos a tu correo.',
+            }), 403
+        if not consumir_codigo_login(usuario, codigo):
             registrar_login_fallido(clave_intento)
-            return jsonify({'configurar_mfa': True, 'error': 'Confirmá la app de autenticación para completar el alta de 2FA.'}), 401
-        codigos, hashes = codigos_respaldo()
-        usuario.mfa_habilitado = True
-        usuario.mfa_backup_hashes = hashes
-        usuario.sesion_version += 1
-        db.session.commit()
-        respuesta = jsonify({'usuario': serializar_usuario(usuario), 'codigos_respaldo': codigos})
-        respuesta.set_cookie(current_app.config['SESSION_COOKIE_NAME'], generar_token(usuario), max_age=min(current_app.config['JWT_EXPIRACION_MINUTOS'], 60) * 60, httponly=True, secure=current_app.config['SESSION_COOKIE_SECURE'], samesite='Lax', path='/')
-        respuesta.headers['Cache-Control'] = 'no-store'
-        return respuesta
-
-    if usuario.mfa_habilitado:
-        codigo = str(datos.get('codigo_mfa') or datos.get('codigo_respaldo') or '')
-        verificado = verificar_totp(usuario.mfa_secreto, codigo) if usuario.mfa_habilitado else False
-        if not verificado:
-            verificado = consumir_codigo_respaldo(usuario, codigo) if usuario.mfa_habilitado else False
-        if not verificado:
-            registrar_login_fallido(clave_intento)
-            return jsonify({'mfa_requerido': True, 'error': 'Ingresá el código de tu app de autenticación.'}), 401
+            return jsonify({
+                'mfa_requerido': True,
+                'metodo_mfa': 'email',
+                'email': usuario.email,
+                'error': 'El código no es válido o venció.',
+            }), 401
 
     limpiar_login_fallido(clave_intento)
 
+    return responder_sesion(usuario)
+
+
+@auth_bp.post('/mfa/verify-login')
+def verificar_codigo_login():
+    datos = request.get_json(silent=True) or {}
+    email = texto(datos.get('email'), maximo=160).lower()
+    codigo = str(datos.get('codigo') or '')
+    usuario = Usuario.query.filter(func.lower(Usuario.email) == email).first()
+    clave = f"mfa-login|{email}|{request.remote_addr or 'unknown'}"
+    if login_bloqueado(clave):
+        return jsonify({'error': 'Demasiados intentos. Esperá unos minutos.'}), 429
+    if not usuario or usuario.rol != 'ADMIN' or not usuario.activo or not usuario.email_verificado_en:
+        return jsonify({'error': 'El código no es válido o venció.'}), 401
+    if not consumir_codigo_login(usuario, codigo):
+        registrar_login_fallido(clave)
+        return jsonify({'error': 'El código no es válido o venció.'}), 401
+    limpiar_login_fallido(clave)
     return responder_sesion(usuario)
 
 
@@ -346,101 +321,6 @@ def confirmar_restablecimiento():
         return jsonify({'error': 'El enlace no es válido o venció. Solicitá uno nuevo.'}), 400
     limpiar_login_fallido(clave)
     return jsonify({'mensaje': 'Contraseña actualizada. Volvé a iniciar sesión.'})
-
-
-@auth_bp.post('/mfa/setup')
-@token_required
-def iniciar_mfa(usuario):
-    if usuario.rol != 'ADMIN':
-        return jsonify({'error': 'La configuración de 2FA está disponible solo para administradores.'}), 403
-    if usuario.mfa_habilitado:
-        return jsonify({'error': 'La verificación en dos pasos ya está activa.'}), 409
-    if not usuario.email_verificado_en:
-        return jsonify({'error': 'Verificá tu correo antes de activar 2FA.'}), 403
-    if usuario.rol == 'ADMIN' and current_app.config.get('MFA_ENFORCE_ADMINS'):
-        return jsonify({'error': 'Para proteger el acceso administrador, usá el enlace de alta 2FA enviado a tu correo.'}), 403
-    try:
-        secreto = pyotp.random_base32()
-        from services.auth_security_service import _cifrar_secreto
-        usuario.mfa_secreto = _cifrar_secreto(secreto)
-    except RuntimeError as exc:
-        return jsonify({'error': str(exc)}), 503
-    db.session.commit()
-    uri = pyotp.TOTP(secreto).provisioning_uri(name=usuario.email, issuer_name=current_app.config['TOTP_ISSUER'])
-    buffer = io.BytesIO()
-    qrcode.make(uri).save(buffer, format='PNG')
-    imagen_qr = base64.b64encode(buffer.getvalue()).decode('ascii')
-    return jsonify({'secreto': secreto, 'otpauth_uri': uri, 'qr_png_base64': imagen_qr})
-
-
-@auth_bp.post('/mfa/enable')
-@token_required
-def activar_mfa(usuario):
-    datos = request.get_json(silent=True) or {}
-    if usuario.rol != 'ADMIN' or not usuario.mfa_secreto:
-        return jsonify({'error': 'Primero iniciá la configuración de 2FA.'}), 400
-    if usuario.mfa_habilitado:
-        return jsonify({'error': 'La verificación en dos pasos ya está activa.'}), 409
-    rate_key = f"mfa-enable|{usuario.id}|{request.remote_addr or 'unknown'}"
-    if login_bloqueado(rate_key):
-        return jsonify({'error': 'Demasiados intentos. Esperá unos minutos.'}), 429
-    if not verificar_totp(usuario.mfa_secreto, str(datos.get('codigo') or '')):
-        registrar_login_fallido(rate_key)
-        return jsonify({'error': 'El código no es válido. Revisá la hora de tu teléfono y probá otra vez.'}), 400
-    limpiar_login_fallido(rate_key)
-    codigos, hashes = codigos_respaldo()
-    usuario.mfa_habilitado = True
-    usuario.mfa_backup_hashes = hashes
-    usuario.sesion_version += 1
-    db.session.commit()
-    return jsonify({'mensaje': '2FA activado.', 'codigos_respaldo': codigos})
-
-
-@auth_bp.post('/mfa/setup-link')
-def preparar_mfa_con_enlace():
-    """Intercambia link temporal de email por setup MFA, permitiendo alta admin sin sesión previa."""
-    datos = request.get_json(silent=True) or {}
-    token = datos.get('token')
-    clave = f"mfa-setup|{request.remote_addr or 'unknown'}"
-    if login_bloqueado(clave):
-        return jsonify({'error': 'Demasiados intentos. Esperá unos minutos.'}), 429
-    usuario = intercambiar_enlace_mfa(token)
-    if not usuario:
-        registrar_login_fallido(clave)
-        return jsonify({'error': 'El enlace de configuración venció o no es válido.'}), 400
-    rate_usuario = f"mfa-setup-user|{usuario.id}|{request.remote_addr or 'unknown'}"
-    if login_bloqueado(rate_usuario):
-        return jsonify({'error': 'Demasiados intentos. Esperá unos minutos.'}), 429
-    limpiar_login_fallido(clave)
-    try:
-        secreto = pyotp.random_base32()
-        from services.auth_security_service import _cifrar_secreto
-        usuario.mfa_secreto = _cifrar_secreto(secreto)
-    except RuntimeError as exc:
-        return jsonify({'error': str(exc)}), 503
-    limpiar_login_fallido(rate_usuario)
-    usuario.sesion_version += 1
-    db.session.commit()
-    uri = pyotp.TOTP(secreto).provisioning_uri(name=usuario.email, issuer_name=current_app.config['TOTP_ISSUER'])
-    buffer = io.BytesIO()
-    qrcode.make(uri).save(buffer, format='PNG')
-    respuesta = jsonify({
-        'usuario': serializar_usuario(usuario),
-        'secreto': secreto,
-        'otpauth_uri': uri,
-        'qr_png_base64': base64.b64encode(buffer.getvalue()).decode('ascii'),
-    })
-    respuesta.set_cookie(
-        current_app.config['SESSION_COOKIE_NAME'],
-        generar_token(usuario),
-        max_age=min(current_app.config['JWT_EXPIRACION_MINUTOS'], 60) * 60,
-        httponly=True,
-        secure=current_app.config['SESSION_COOKIE_SECURE'],
-        samesite='Lax',
-        path='/',
-    )
-    respuesta.headers['Cache-Control'] = 'no-store'
-    return respuesta
 
 
 @auth_bp.get('/me')

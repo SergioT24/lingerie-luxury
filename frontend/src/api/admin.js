@@ -16,6 +16,30 @@ export const TIPOS_IMAGEN_ACEPTADOS = ['image/jpeg', 'image/png', 'image/webp', 
 
 const esperar = (ms = 220) => new Promise((resolve) => setTimeout(resolve, ms))
 
+export async function fetchAdminCategorias() {
+  if (MODO_DEMO) throw new Error('La gestión de categorías requiere el modo persistente.')
+  const { data } = await client.get('/api/admin/categorias')
+  return data.categorias
+}
+
+export async function crearCategoriaAdmin(cambios) {
+  if (MODO_DEMO) throw new Error('La gestión de categorías requiere el modo persistente.')
+  const { data } = await client.post('/api/admin/categorias', cambios)
+  return data.categoria
+}
+
+export async function actualizarCategoriaAdmin(id, cambios) {
+  if (MODO_DEMO) throw new Error('La gestión de categorías requiere el modo persistente.')
+  const { data } = await client.patch(`/api/admin/categorias/${id}`, cambios)
+  return data.categoria
+}
+
+export async function eliminarCategoriaAdmin(id) {
+  if (MODO_DEMO) throw new Error('La gestión de categorías requiere el modo persistente.')
+  const { data } = await client.delete(`/api/admin/categorias/${id}`)
+  return data
+}
+
 export async function fetchAdminBanners() {
   if (MODO_DEMO) {
     await esperar()
@@ -42,7 +66,7 @@ export async function fetchAdminUsuarios() {
     return [
       { id: 1, nombre: 'Admin Demo', email: 'admin@lingerieluxury.com', rol: 'ADMIN', activo: true, google: false },
       { id: 2, nombre: 'Sergio Daniel', email: 'tojosergiodaniel@gmail.com', rol: 'ADMIN', activo: true, google: true },
-      { id: 3, nombre: 'Clienta Demo', email: 'cliente@demo.com', rol: 'CLIENTE', activo: true, google: false },
+      { id: 3, nombre: 'Usuario Demo', email: 'cliente@demo.com', rol: 'CLIENTE', activo: true, google: false },
     ]
   }
   const { data } = await client.get('/api/admin/usuarios')

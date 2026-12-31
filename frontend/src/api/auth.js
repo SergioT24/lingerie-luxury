@@ -4,7 +4,7 @@ import { MODO_DEMO } from './catalogo'
 /** Usuarios de mentira para probar la interfaz cuando VITE_DEMO=true. */
 export const USUARIOS_DEMO = [
   { id: 1, nombre: 'Admin Demo', email: 'admin@lingerieluxury.com', password: 'admin123', rol: 'ADMIN' },
-  { id: 2, nombre: 'Clienta Demo', email: 'cliente@demo.com', password: 'cliente123', rol: 'CLIENTE' },
+  { id: 2, nombre: 'Usuario Demo', email: 'cliente@demo.com', password: 'cliente123', rol: 'CLIENTE' },
 ]
 
 const esperar = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -27,6 +27,11 @@ export async function loginApi(email, password, codigoMfa = '') {
 export async function loginGoogleApi(credential) {
   if (MODO_DEMO) throw new Error('Google Sign-In requiere el modo persistente.')
   const { data } = await client.post('/api/auth/google', { credential })
+  return { ...data, usuario: data.usuario || null }
+}
+
+export async function verificarLoginMfaApi(email, codigo) {
+  const { data } = await client.post('/api/auth/mfa/verify-login', { email, codigo })
   return { ...data, usuario: data.usuario || null }
 }
 
@@ -86,26 +91,6 @@ export async function solicitarResetApi(email) {
 
 export async function confirmarResetApi(token, password) {
   const { data } = await client.post('/api/auth/password-reset/confirm', { token, password })
-  return data
-}
-
-export async function prepararMfaLinkApi(token) {
-  const { data } = await client.post('/api/auth/mfa/setup-link', { token })
-  return data
-}
-
-export async function setupMfaLinkApi(token) {
-  const { data } = await client.post('/api/auth/mfa/setup-link', { token })
-  return data
-}
-
-export async function reenviarMfaAdminApi(email) {
-  const { data } = await client.post('/api/auth/mfa/resend-setup', { email })
-  return data
-}
-
-export async function confirmarMfaApi(codigo) {
-  const { data } = await client.post('/api/auth/mfa/enable', { codigo })
   return data
 }
 

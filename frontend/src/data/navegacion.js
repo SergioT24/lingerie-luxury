@@ -6,7 +6,7 @@
 export const ENLACES_PRINCIPALES = [
   { nombre: 'Nuevos ingresos', a: '/coleccion/nuevos-ingresos' },
   { nombre: 'Colección', a: '/coleccion', mega: true },
-  { nombre: 'Promos', a: '/coleccion/outlet', destacado: true },
+  { nombre: 'Promos', a: '/coleccion/promos', destacado: true },
   { nombre: 'Nosotros', a: '/institucional/quienes-somos' },
 ]
 
@@ -17,10 +17,15 @@ export const COLECCIONES_ESPECIALES = {
     descripcion: 'Lo último que sumamos a la colección. Piezas nuevas todas las semanas.',
     filtro: { nuevo: true },
   },
+  promos: {
+    titulo: 'Promos',
+    descripcion: 'Piezas seleccionadas con descuento. Unidades limitadas.',
+    filtro: { promos: true },
+  },
   outlet: {
     titulo: 'Promos',
     descripcion: 'Piezas seleccionadas con descuento. Unidades limitadas.',
-    filtro: { outlet: true },
+    filtro: { promos: true },
   },
 }
 
@@ -38,7 +43,7 @@ export const ENLACES_FOOTER = {
     { nombre: 'Bodys', a: '/coleccion/bodys' },
     { nombre: 'Pijamas', a: '/coleccion/pijamas' },
     { nombre: 'Accesorios', a: '/coleccion/accesorios' },
-    { nombre: 'Promos', a: '/coleccion/outlet' },
+    { nombre: 'Promos', a: '/coleccion/promos' },
   ],
   ayuda: [
     { nombre: 'Envíos y devoluciones', a: '/institucional/envios-y-devoluciones' },

@@ -113,7 +113,7 @@ export default function Home() {
 
       <SeccionProductos
         titulo="Los más elegidos"
-        bajada="Los favoritos de nuestras clientas, esos que siempre vuelven."
+        bajada="Favoritos de quienes compran, esos que siempre vuelven."
         productos={contenido.destacados.slice(0, 4)}
         enlace="/coleccion"
         enlaceTexto="Ver colección"

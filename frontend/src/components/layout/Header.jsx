@@ -204,7 +204,7 @@ export function Header() {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/coleccion/outlet" className="font-display text-[26px] font-medium leading-none text-wine">
+                  <Link to="/coleccion/promos" className="font-display text-[26px] font-medium leading-none text-wine">
                     Promos
                   </Link>
                 </li>

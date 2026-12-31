@@ -29,6 +29,21 @@ export default function AdminProductos() {
   const [busqueda, setBusqueda] = useState('')
   const [filtroCategoria, setFiltroCategoria] = useState('todas')
   const [filtroEstado, setFiltroEstado] = useState('todos')
+  const [orden, setOrden] = useState({ clave: 'nombre', direccion: 'asc' })
+  const [columnasVisibles, setColumnasVisibles] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ll_admin_productos_columnas')) || {
+        producto: true,
+        categoria: true,
+        precio: true,
+        stock: true,
+        estado: true,
+        acciones: true,
+      }
+    } catch {
+      return { producto: true, categoria: true, precio: true, stock: true, estado: true, acciones: true }
+    }
+  })
 
   const [modal, setModal] = useState(null)
   const [aviso, setAviso] = useState(null)
@@ -141,7 +156,7 @@ export default function AdminProductos() {
 
   const filtrados = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
-    return productos.filter((producto) => {
+    const resultado = productos.filter((producto) => {
       if (filtroCategoria !== 'todas' && producto.categoria !== filtroCategoria) return false
       if (filtroEstado === 'activos' && !producto.activo) return false
       if (filtroEstado === 'inactivos' && producto.activo) return false
@@ -152,13 +167,52 @@ export default function AdminProductos() {
       }
       return true
     })
-  }, [productos, busqueda, filtroCategoria, filtroEstado])
+    return [...resultado].sort((a, b) => {
+      let valorA
+      let valorB
+      if (orden.clave === 'nombre') {
+        valorA = a.nombre || ''
+        valorB = b.nombre || ''
+      } else if (orden.clave === 'categoria') {
+        valorA = a.categoria || ''
+        valorB = b.categoria || ''
+      } else if (orden.clave === 'precio') {
+        valorA = Number(a.precio) || 0
+        valorB = Number(b.precio) || 0
+      } else if (orden.clave === 'stock') {
+        valorA = Number(a.stock_total) || 0
+        valorB = Number(b.stock_total) || 0
+      } else if (orden.clave === 'estado') {
+        valorA = a.activo ? '1-activo' : '2-inactivo'
+        valorB = b.activo ? '1-activo' : '2-inactivo'
+      }
+      const comparacion = typeof valorA === 'number'
+        ? valorA - valorB
+        : String(valorA).localeCompare(String(valorB), 'es', { sensitivity: 'base' })
+      return orden.direccion === 'asc' ? comparacion : -comparacion
+    })
+  }, [productos, busqueda, filtroCategoria, filtroEstado, orden])
 
   const hayFiltros = busqueda.trim() !== '' || filtroCategoria !== 'todas' || filtroEstado !== 'todos'
   const limpiarFiltros = () => {
     setBusqueda('')
     setFiltroCategoria('todas')
     setFiltroEstado('todos')
+  }
+
+  const cambiarColumna = (columna) => {
+    setColumnasVisibles((actual) => {
+      const siguiente = { ...actual, [columna]: !actual[columna] }
+      localStorage.setItem('ll_admin_productos_columnas', JSON.stringify(siguiente))
+      return siguiente
+    })
+  }
+
+  const cambiarOrden = (clave) => {
+    setOrden((actual) => ({
+      clave,
+      direccion: actual.clave === clave && actual.direccion === 'asc' ? 'desc' : 'asc',
+    }))
   }
 
   return (
@@ -222,6 +276,51 @@ export default function AdminProductos() {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={`${orden.clave}:${orden.direccion}`}
+            onChange={(evento) => {
+              const [clave, direccion] = evento.target.value.split(':')
+              setOrden({ clave, direccion })
+            }}
+            aria-label="Ordenar productos"
+            className="campo w-auto cursor-pointer py-2.5"
+          >
+            <option value="nombre:asc">Nombre · A-Z</option>
+            <option value="nombre:desc">Nombre · Z-A</option>
+            <option value="categoria:asc">Categoría · A-Z</option>
+            <option value="categoria:desc">Categoría · Z-A</option>
+            <option value="precio:asc">Precio · menor a mayor</option>
+            <option value="precio:desc">Precio · mayor a menor</option>
+            <option value="stock:asc">Stock · menor a mayor</option>
+            <option value="stock:desc">Stock · mayor a menor</option>
+            <option value="estado:asc">Estado · activos primero</option>
+            <option value="estado:desc">Estado · inactivos primero</option>
+          </select>
+        </div>
+        <details className="relative">
+          <summary className="cursor-pointer border border-ink/15 px-3 py-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-ink/60 hover:border-wine hover:text-wine">
+            Columnas
+          </summary>
+          <div className="absolute right-0 z-20 mt-2 w-48 border border-ink/10 bg-white p-3 shadow-lg">
+            {[
+              ['producto', 'Producto'],
+              ['categoria', 'Categoría'],
+              ['precio', 'Precio'],
+              ['stock', 'Stock'],
+              ['estado', 'Estado'],
+              ['acciones', 'Acciones'],
+            ].map(([clave, etiqueta]) => (
+              <label key={clave} className="flex cursor-pointer items-center gap-2 px-1 py-1.5 text-xs text-ink/70">
+                <input type="checkbox" checked={columnasVisibles[clave]} onChange={() => cambiarColumna(clave)} className="accent-[#7d2340]" />
+                {etiqueta}
+              </label>
+            ))}
+          </div>
+        </details>
+      </div>
+
       {cargando ? (
         <Cargando texto="Cargando productos…" className="py-20" />
       ) : error && productos.length === 0 ? (
@@ -252,18 +351,18 @@ export default function AdminProductos() {
             <table className="w-full min-w-[940px] text-left">
               <thead>
                 <tr className="bg-shell/70 text-[10px] font-medium uppercase tracking-[0.16em] text-ink/50">
-                  <th scope="col" className="px-4 py-3.5 font-medium">Producto</th>
-                  <th scope="col" className="px-4 py-3.5 font-medium">Categoría</th>
-                  <th scope="col" className="px-4 py-3.5 font-medium">Precio</th>
-                  <th scope="col" className="px-4 py-3.5 font-medium">Stock</th>
-                  <th scope="col" className="px-4 py-3.5 font-medium">Estado</th>
-                  <th scope="col" className="px-4 py-3.5 text-right font-medium">Acciones</th>
+                  {columnasVisibles.producto && <th scope="col" className="px-4 py-3.5 font-medium"><button type="button" onClick={() => cambiarOrden('nombre')}>Producto {orden.clave === 'nombre' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}</button></th>}
+                  {columnasVisibles.categoria && <th scope="col" className="px-4 py-3.5 font-medium"><button type="button" onClick={() => cambiarOrden('categoria')}>Categoría {orden.clave === 'categoria' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}</button></th>}
+                  {columnasVisibles.precio && <th scope="col" className="px-4 py-3.5 font-medium"><button type="button" onClick={() => cambiarOrden('precio')}>Precio {orden.clave === 'precio' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}</button></th>}
+                  {columnasVisibles.stock && <th scope="col" className="px-4 py-3.5 font-medium"><button type="button" onClick={() => cambiarOrden('stock')}>Stock {orden.clave === 'stock' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}</button></th>}
+                  {columnasVisibles.estado && <th scope="col" className="px-4 py-3.5 font-medium"><button type="button" onClick={() => cambiarOrden('estado')}>Estado {orden.clave === 'estado' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}</button></th>}
+                  {columnasVisibles.acciones && <th scope="col" className="px-4 py-3.5 text-right font-medium">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
                 {filtrados.map((producto) => (
                   <tr key={producto.id} className={`border-t border-ink/8 ${producto.activo ? '' : 'bg-ink/[0.025]'}`}>
-                    <td className="px-4 py-3.5">
+                    {columnasVisibles.producto && <td className="px-4 py-3.5">
                       <div className="flex items-center gap-3.5">
                         <div className="aspect-[4/5] w-12 shrink-0 overflow-hidden bg-shell">
                           <img
@@ -287,27 +386,27 @@ export default function AdminProductos() {
                           </p>
                         </div>
                       </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-xs font-light text-ink/70">{producto.categoria}</td>
-                    <td className="whitespace-nowrap px-4 py-3.5">
+                    </td>}
+                    {columnasVisibles.categoria && <td className="whitespace-nowrap px-4 py-3.5 text-xs font-light text-ink/70">{producto.categoria}</td>}
+                    {columnasVisibles.precio && <td className="whitespace-nowrap px-4 py-3.5">
                       <p className="text-sm font-normal text-ink">{formatearPrecio(producto.precio)}</p>
                       {producto.precio_anterior && producto.precio_anterior > producto.precio && (
                         <p className="text-[11px] font-light text-ink/45 line-through">{formatearPrecio(producto.precio_anterior)}</p>
                       )}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3.5">
+                    </td>}
+                    {columnasVisibles.stock && <td className="whitespace-nowrap px-4 py-3.5">
                       <span className={`text-sm ${producto.stock_total > 0 ? 'font-normal text-ink' : 'font-medium text-wine'}`}>
                         {producto.stock_total > 0 ? `${producto.stock_total} u.` : 'Sin stock'}
                       </span>
-                    </td>
-                    <td className="px-4 py-3.5">
+                    </td>}
+                    {columnasVisibles.estado && <td className="px-4 py-3.5">
                       <div className="flex flex-wrap gap-1.5">
                         {producto.activo ? <Insignia tono="verde">En tienda</Insignia> : <Insignia tono="apagado">Inactivo</Insignia>}
                         {producto.nuevo && <Insignia tono="vino">Nuevo</Insignia>}
                         {producto.destacado && <Insignia tono="oro">Destacado</Insignia>}
                       </div>
-                    </td>
-                    <td className="px-4 py-3.5">
+                    </td>}
+                    {columnasVisibles.acciones && <td className="px-4 py-3.5">
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
@@ -342,13 +441,13 @@ export default function AdminProductos() {
                           {ocupadoId === producto.id ? 'Guardando…' : producto.activo ? 'Dar de baja' : 'Reactivar'}
                         </button>
                       </div>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
 
                 {filtrados.length === 0 && (
                   <tr className="border-t border-ink/8">
-                    <td colSpan={6} className="px-4 py-14 text-center">
+                    <td colSpan={Object.values(columnasVisibles).filter(Boolean).length || 1} className="px-4 py-14 text-center">
                       <p className="font-display text-2xl font-medium text-ink">
                         {productos.length === 0 ? 'Todavía no hay productos' : 'Ningún producto coincide con la búsqueda'}
                       </p>

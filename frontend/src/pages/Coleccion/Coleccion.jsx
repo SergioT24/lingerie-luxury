@@ -22,7 +22,7 @@ const ORDENES = [
  *   /coleccion                  -> todos los productos
  *   /coleccion/:categoria       -> una categoría (conjuntos, corpinios, ...)
  *   /coleccion/nuevos-ingresos  -> colección especial (nuevo = true)
- *   /coleccion/outlet           -> colección especial (en oferta)
+ *   /coleccion/promos           -> colección especial (en oferta)
  *   /buscar?q=texto             -> resultados de búsqueda
  */
 export default function Coleccion() {

@@ -132,11 +132,12 @@ export default function AdminResumen() {
           valor={resumen.categorias}
           detalle="Categorías visibles en la tienda y en el menú."
           icono="panel"
+          destino="/admin/categorias"
         />
         <Tarjeta
           titulo="Usuarios registrados"
           valor={resumen.usuarios}
-          detalle="Clientas y administradores con cuenta en la tienda."
+          detalle="Usuarios y administradores con cuenta en la tienda."
           icono="usuario"
           destino="/admin/usuarios"
         />

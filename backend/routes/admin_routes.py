@@ -1,4 +1,7 @@
 """Panel de administración. Todas las rutas exigen sesión con rol ADMIN."""
+import re
+import unicodedata
+
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -53,6 +56,123 @@ def _imagen_o_404(imagen_id):
     if not imagen:
         return None, (jsonify({'error': 'No encontramos esa imagen.'}), 404)
     return imagen, None
+
+
+def _slug(texto_slug):
+    normalizado = unicodedata.normalize('NFKD', texto_slug or '')
+    normalizado = ''.join(caracter for caracter in normalizado if not unicodedata.combining(caracter))
+    return re.sub(r'[^a-z0-9]+', '-', normalizado.lower()).strip('-')
+
+
+def _serializar_categoria_admin(categoria):
+    return {
+        'id': categoria.id,
+        'nombre': categoria.nombre,
+        'slug': categoria.slug,
+        'descripcion': categoria.descripcion,
+        'imagen': categoria.imagen,
+        'orden': categoria.orden,
+        'activo': bool(categoria.activo),
+        'productos': Producto.query.filter_by(categoria_id=categoria.id).count(),
+        'productos_activos': Producto.query.filter_by(categoria_id=categoria.id, activo=True).count(),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Categorías
+# ---------------------------------------------------------------------------
+
+
+@admin_bp.get('/categorias')
+@admin_required
+def listar_categorias_admin(_usuario):
+    categorias = Categoria.query.order_by(Categoria.orden.asc(), Categoria.nombre.asc()).all()
+    return jsonify({'categorias': [_serializar_categoria_admin(categoria) for categoria in categorias]})
+
+
+@admin_bp.post('/categorias')
+@admin_required
+def crear_categoria_admin(_usuario):
+    datos = request.get_json(silent=True) or {}
+    nombre = texto(datos.get('nombre'), maximo=80)
+    if not nombre:
+        return jsonify({'error': 'Ingresá el nombre de la categoría.'}), 400
+    slug = _slug(texto(datos.get('slug'), maximo=90) or nombre)
+    if not slug:
+        return jsonify({'error': 'El nombre no permite generar una dirección válida.'}), 400
+    if Categoria.query.filter(db.func.lower(Categoria.nombre) == nombre.lower()).first():
+        return jsonify({'error': 'Ya existe una categoría con ese nombre.'}), 409
+    if Categoria.query.filter_by(slug=slug).first():
+        return jsonify({'error': 'Ya existe una categoría con esa dirección.'}), 409
+    categoria = Categoria(
+        nombre=nombre,
+        slug=slug,
+        descripcion=texto(datos.get('descripcion'), maximo=500) or None,
+        imagen=texto(datos.get('imagen'), maximo=255) or None,
+        orden=max(0, int(datos.get('orden') or 0)),
+        activo=datos.get('activo') is not False,
+    )
+    db.session.add(categoria)
+    db.session.commit()
+    return jsonify({'mensaje': 'Categoría creada.', 'categoria': _serializar_categoria_admin(categoria)}), 201
+
+
+@admin_bp.patch('/categorias/<int:categoria_id>')
+@admin_required
+def actualizar_categoria_admin(_usuario, categoria_id):
+    categoria = db.session.get(Categoria, categoria_id)
+    if not categoria:
+        return jsonify({'error': 'No encontramos esa categoría.'}), 404
+    datos = request.get_json(silent=True) or {}
+    if 'nombre' in datos:
+        nombre = texto(datos.get('nombre'), maximo=80)
+        if not nombre:
+            return jsonify({'error': 'El nombre no puede quedar vacío.'}), 400
+        repetida = Categoria.query.filter(
+            Categoria.id != categoria.id,
+            db.func.lower(Categoria.nombre) == nombre.lower(),
+        ).first()
+        if repetida:
+            return jsonify({'error': 'Ya existe una categoría con ese nombre.'}), 409
+        categoria.nombre = nombre
+    if 'slug' in datos:
+        nuevo_slug = _slug(texto(datos.get('slug'), maximo=90))
+        if not nuevo_slug:
+            return jsonify({'error': 'La dirección no puede quedar vacía.'}), 400
+        repetida = Categoria.query.filter(Categoria.id != categoria.id, Categoria.slug == nuevo_slug).first()
+        if repetida:
+            return jsonify({'error': 'Ya existe una categoría con esa dirección.'}), 409
+        categoria.slug = nuevo_slug
+    if 'descripcion' in datos:
+        categoria.descripcion = texto(datos.get('descripcion'), maximo=500) or None
+    if 'imagen' in datos:
+        categoria.imagen = texto(datos.get('imagen'), maximo=255) or None
+    if 'orden' in datos:
+        try:
+            categoria.orden = max(0, int(datos.get('orden')))
+        except (TypeError, ValueError):
+            return jsonify({'error': 'El orden debe ser un número.'}), 400
+    if 'activo' in datos:
+        categoria.activo = bool(datos.get('activo'))
+    db.session.commit()
+    return jsonify({'mensaje': 'Categoría actualizada.', 'categoria': _serializar_categoria_admin(categoria)})
+
+
+@admin_bp.delete('/categorias/<int:categoria_id>')
+@admin_required
+def eliminar_categoria_admin(_usuario, categoria_id):
+    categoria = db.session.get(Categoria, categoria_id)
+    if not categoria:
+        return jsonify({'error': 'No encontramos esa categoría.'}), 404
+    cantidad = Producto.query.filter_by(categoria_id=categoria.id).count()
+    if cantidad:
+        return jsonify({
+            'error': f'No se puede eliminar: contiene {cantidad} producto(s). Podés dejarla inactiva.',
+            'productos': cantidad,
+        }), 409
+    db.session.delete(categoria)
+    db.session.commit()
+    return jsonify({'mensaje': 'Categoría eliminada.'})
 
 
 # ---------------------------------------------------------------------------

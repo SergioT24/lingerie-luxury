@@ -148,7 +148,7 @@ export default function AdminPedidos() {
           <input
             value={busqueda}
             onChange={(evento) => setBusqueda(evento.target.value)}
-            placeholder="Buscar por número, clienta o email…"
+            placeholder="Buscar por número, usuario o email…"
             aria-label="Buscar pedidos"
             className="campo py-2.5 pl-10"
           />
@@ -175,7 +175,7 @@ export default function AdminPedidos() {
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm font-light leading-relaxed text-ink/60">
             {pedidos.length === 0
-              ? 'Cuando una clienta compre desde la tienda, el pedido va a aparecer acá para que puedas seguirlo.'
+              ? 'Cuando una persona compre desde la tienda, el pedido va a aparecer acá para que puedas seguirlo.'
               : 'Probá con otro estado o limpiá la búsqueda.'}
           </p>
           {pedidos.length > 0 && (
@@ -317,7 +317,7 @@ export default function AdminPedidos() {
                               “{pedido.notas}”
                             </p>
                           ) : (
-                            <p className="mt-2.5 text-xs font-light text-ink/40">Sin notas de la clienta.</p>
+                            <p className="mt-2.5 text-xs font-light text-ink/40">Sin notas del usuario.</p>
                           )}
                         </div>
                       </div>

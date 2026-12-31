@@ -157,19 +157,19 @@ export async function fetchBanners(ubicacion) {
 
 /**
  * Lista de productos con filtros básicos.
- * filtros: { categoria, outlet, nuevo, destacado, q }
+ * filtros: { categoria, promos, nuevo, destacado, q }
  */
 export async function fetchProductos(filtros = {}) {
   if (MODO_DEMO) {
     await esperar()
     const categorias = await fetchCategorias()
     let productos = construirProductosDemo(categorias).filter((p) => p.activo)
-    const { categoria, outlet, nuevo, destacado, q } = filtros
+    const { categoria, promos, nuevo, destacado, q } = filtros
 
     if (categoria && categoria !== 'todo') {
       productos = productos.filter((p) => p.categoria?.slug === categoria)
     }
-    if (outlet) productos = productos.filter((p) => p.en_oferta)
+    if (promos) productos = productos.filter((p) => p.en_oferta)
     if (nuevo) productos = productos.filter((p) => p.nuevo)
     if (destacado) productos = productos.filter((p) => p.destacado)
     if (q && q.trim()) {
@@ -185,7 +185,7 @@ export async function fetchProductos(filtros = {}) {
 
   const params = {}
   if (filtros.categoria && filtros.categoria !== 'todo') params.categoria = filtros.categoria
-  if (filtros.outlet) params.outlet = 'true'
+  if (filtros.promos) params.promos = 'true'
   if (filtros.nuevo) params.nuevo = 'true'
   if (filtros.destacado) params.destacado = 'true'
   if (filtros.q) params.q = filtros.q

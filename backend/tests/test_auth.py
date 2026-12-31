@@ -103,11 +103,27 @@ def test_login_requiere_verificar_email(app, client):
     assert 'confirmá tu correo' in respuesta.get_json()['error'].lower()
 
 
-def test_login_exige_2fa_admin(app, client):
+def test_login_exige_2fa_admin(app, client, monkeypatch):
+    codigos = []
+    def capturar_correo(destinatario, asunto, texto, html=None):
+        import re
+        coincidencia = re.search(r'\b(\d{6})\b', texto)
+        if coincidencia:
+            codigos.append(coincidencia.group(1))
+    monkeypatch.setattr('services.correo_service.enviar_correo', capturar_correo)
     app.config['MFA_ENFORCE_ADMINS'] = True
     respuesta = client.post('/api/auth/login', json={'email': 'admin@lingerieluxury.com', 'password': 'admin123'})
     assert respuesta.status_code == 403
-    assert respuesta.get_json()['configurar_mfa'] is True
+    assert respuesta.get_json()['mfa_requerido'] is True
+    assert respuesta.get_json()['metodo_mfa'] == 'email'
+    assert len(codigos) == 1
+
+    correcto = client.post(
+        '/api/auth/mfa/verify-login',
+        json={'email': 'admin@lingerieluxury.com', 'codigo': codigos[0]},
+    )
+    assert correcto.status_code == 200
+    assert correcto.get_json()['usuario']['rol'] == 'ADMIN'
 
 
 def test_login_usa_cookie_http_only_y_revoca_sesion(app, client):

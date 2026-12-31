@@ -77,7 +77,7 @@ export default function Cuenta() {
           </div>
 
           <span className="mt-4 inline-block border border-wine/25 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-wine">
-            {esAdmin ? 'Administradora' : 'Clienta'}
+            {esAdmin ? 'Administración' : 'Usuario'}
           </span>
 
           <nav className="mt-6 space-y-1 border-t border-ink/10 pt-5 text-sm font-light">

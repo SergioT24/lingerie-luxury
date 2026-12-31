@@ -131,7 +131,7 @@ def create_app(configuracion=None):
             respuesta.headers.setdefault('Cache-Control', 'no-store')
         if app.config.get('APP_ENV') == 'production':
             respuesta.headers.setdefault('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
-        if request.path.startswith('/admin/seguridad') or request.path.startswith('/verificar-email') or request.path.startswith('/restablecer-contrasena'):
+        if request.path.startswith('/verificar-email') or request.path.startswith('/restablecer-contrasena'):
             respuesta.headers['Referrer-Policy'] = 'no-referrer'
             respuesta.headers['Cache-Control'] = 'no-store'
         return respuesta

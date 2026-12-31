@@ -64,6 +64,51 @@ def enviar_verificacion(usuario):
     db.session.flush()
 
 
+def enviar_codigo_login(usuario):
+    """Crea y envía un código de acceso de 6 dígitos para la verificación por correo."""
+    codigo = secrets.choice('123456789') + ''.join(secrets.choice('0123456789') for _ in range(5))
+    ahora = datetime.now(timezone.utc)
+    db.session.execute(
+        delete(TokenUnico).where(TokenUnico.usuario_id == usuario.id, TokenUnico.proposito == 'LOGIN_2FA')
+    )
+    db.session.add(TokenUnico(
+        usuario_id=usuario.id,
+        token_hash=_hash(codigo),
+        proposito='LOGIN_2FA',
+        expira_en=ahora + timedelta(minutes=10),
+    ))
+    correo_service.enviar_correo(
+        usuario.email,
+        'Código de acceso · Lingerie Luxury',
+        f"Tu código de acceso es {codigo}. Vence en 10 minutos.\n\n"
+        "Si no intentaste ingresar, cambiá tu contraseña.",
+    )
+    db.session.flush()
+
+
+def consumir_codigo_login(usuario, codigo):
+    """Consume una vez un código vigente asociado al usuario."""
+    if not isinstance(codigo, str) or not codigo.isdigit() or len(codigo) != 6:
+        return False
+    registro = TokenUnico.query.filter_by(
+        usuario_id=usuario.id,
+        token_hash=_hash(codigo),
+        proposito='LOGIN_2FA',
+    ).with_for_update().first()
+    if not registro:
+        return False
+    vence = registro.expira_en
+    if vence.tzinfo is None:
+        vence = vence.replace(tzinfo=timezone.utc)
+    if vence <= datetime.now(timezone.utc):
+        db.session.delete(registro)
+        db.session.commit()
+        return False
+    db.session.delete(registro)
+    db.session.commit()
+    return True
+
+
 def consumir_verificacion(token):
     """Consume una sola vez un enlace vigente y marca el correo como verificado."""
     if not isinstance(token, str) or len(token) < 32 or len(token) > 200:
@@ -86,12 +131,6 @@ def consumir_verificacion(token):
         return None
     usuario.email_verificado_en = ahora
     db.session.delete(registro)
-    if usuario.rol == 'ADMIN' and current_app.config.get('MFA_ENFORCE_ADMINS') and not usuario.mfa_habilitado:
-        mfa_token = secrets.token_urlsafe(32)
-        emitir_token_mfa(usuario, mfa_token)
-        url = f"{current_app.config['PUBLIC_APP_URL']}/admin/seguridad?token={mfa_token}"
-        # El primer email se confirmó; el enlace de alta MFA se manda después de commit en ruta de verificación.
-        db.session.info['mfa_setup_notice'] = (usuario.email, url)
     db.session.commit()
     return usuario
 

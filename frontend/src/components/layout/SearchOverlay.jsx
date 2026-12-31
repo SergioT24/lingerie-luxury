@@ -7,7 +7,7 @@ const SUGERENCIAS = [
   { label: 'Corpiños', a: '/coleccion/corpinios' },
   { label: 'Bodys', a: '/coleccion/bodys' },
   { label: 'Pijamas', a: '/coleccion/pijamas' },
-  { label: 'Promos', a: '/coleccion/outlet' },
+  { label: 'Promos', a: '/coleccion/promos' },
 ]
 
 /** Buscador a pantalla completa (se abre desde la lupa del header). */

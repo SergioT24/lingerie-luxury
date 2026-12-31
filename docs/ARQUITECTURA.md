@@ -12,8 +12,8 @@
 - Contraseñas hasheadas con Werkzeug (`scrypt`); mínimo 12 caracteres.
 - Login con rate limit por cuenta/IP y mensajes indistintos para no filtrar cuentas.
 - Registro real requiere verificar el correo con un token de un solo uso (24 h, guardado como hash).
-- **2FA admin**: con `MFA_ENFORCE_ADMINS=true`, un `ADMIN` debe activar TOTP desde un enlace de configuración enviado al correo (requiere `SMTP_*` y `FERNET_KEY`). Después, el login pide el código de 6 dígitos o un código de respaldo de un solo uso.
-- **Desarrollo local sin SMTP**: poner `MFA_ENFORCE_ADMINS=false` en `backend/.env` permite ingresar al panel sin 2FA. En producción debe quedar en `true` junto con `SMTP_*`, `FERNET_KEY`, `PUBLIC_APP_URL` HTTPS y `SESSION_COOKIE_SECURE=true`.
+- **2FA admin por correo**: con `MFA_ENFORCE_ADMINS=true`, después de validar contraseña el `ADMIN` recibe un código de 6 dígitos por correo. Debe ingresarlo en la pantalla de login; el código vence en 10 minutos y solo puede usarse una vez.
+- **Desarrollo local sin SMTP**: poner `MFA_ENFORCE_ADMINS=false` en `backend/.env` permite ingresar al panel sin 2FA. En producción debe quedar en `true` junto con `SMTP_*`, `PUBLIC_APP_URL` HTTPS y `SESSION_COOKIE_SECURE=true`.
 - Google Sign-In opcional (`VITE_GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_ID`): `GOOGLE_ADMIN_EMAILS` define qué correos obtienen rol `ADMIN`.
 - Sesión en cookie `HttpOnly`, `SameSite=Lax`, `Secure` en producción; expira en `JWT_EXPIRACION_MINUTOS` (máximo 60 en producción). Cambiar la contraseña incrementa `sesion_version` y revoca sesiones anteriores.
 

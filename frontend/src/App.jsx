@@ -16,14 +16,14 @@ import Institucional from './pages/Institucional/Institucional'
 import NotFound from './pages/NotFound'
 import VerificarEmail from './pages/Auth/VerificarEmail'
 import RestablecerContrasena from './pages/Auth/RestablecerContrasena'
-import SeguridadAdmin from './pages/Auth/SeguridadAdmin'
 import AvisoCookies from './components/ui/AvisoCookies'
 
 // El panel de administración se carga aparte (code splitting):
-// las clientas no descargan ese código al entrar a la tienda.
+// las personas usuarias no descargan ese código al entrar a la tienda.
 const AdminLayout = lazy(() => import('./pages/Admin/AdminLayout'))
 const AdminResumen = lazy(() => import('./pages/Admin/AdminResumen'))
 const AdminProductos = lazy(() => import('./pages/Admin/AdminProductos'))
+const AdminCategorias = lazy(() => import('./pages/Admin/AdminCategorias'))
 const AdminPedidos = lazy(() => import('./pages/Admin/AdminPedidos'))
 const AdminUsuarios = lazy(() => import('./pages/Admin/AdminUsuarios'))
 const AdminImagenesSitio = lazy(() => import('./pages/Admin/AdminImagenesSitio'))
@@ -57,7 +57,6 @@ export default function App() {
           <Route path="registro" element={<Register />} />
           <Route path="verificar-email" element={<VerificarEmail />} />
           <Route path="restablecer-contrasena" element={<RestablecerContrasena />} />
-          <Route path="admin/seguridad" element={<SeguridadAdmin />} />
           <Route
             path="cuenta"
             element={
@@ -90,6 +89,7 @@ export default function App() {
         >
           <Route index element={<AdminResumen />} />
           <Route path="productos" element={<AdminProductos />} />
+          <Route path="categorias" element={<AdminCategorias />} />
           <Route path="pedidos" element={<AdminPedidos />} />
           <Route path="usuarios" element={<AdminUsuarios />} />
           <Route path="imagenes" element={<AdminImagenesSitio />} />

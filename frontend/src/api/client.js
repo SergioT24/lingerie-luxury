@@ -10,7 +10,7 @@ const client = axios.create({
 })
 
 client.interceptors.response.use((respuesta) => respuesta, (error) => {
-  if (error?.response?.status === 401 && !error?.response?.data?.mfa_requerido && !error?.response?.data?.configurar_mfa) {
+  if (error?.response?.status === 401 && !error?.response?.data?.mfa_requerido) {
     localStorage.removeItem('ll_usuario')
     window.dispatchEvent(new Event('ll:sesion-expirada'))
   }

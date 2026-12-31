@@ -73,7 +73,7 @@ export default function Register() {
           <img src={rutaImagenPublica('banners/hero-02-mobile.svg')} alt="" className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute inset-0 bg-linear-to-t from-ink/60 via-transparent to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-12 text-cream">
-            <p className="etiqueta text-cream/75">Bienvenida al club</p>
+            <p className="etiqueta text-cream/75">Te damos la bienvenida al club</p>
             <p className="mt-4 max-w-sm font-display text-4xl font-medium leading-[1.05]">
               Sumate a Lingerie Luxury y estrená tu primera compra con beneficios.
             </p>

@@ -10,6 +10,12 @@ const NOMBRES = {
   home_outlet: 'Promos',
 }
 
+const DESCRIPCIONES = {
+  home_hero: 'Sección superior: primera impresión de la página de inicio. Aparece arriba del bloque de beneficios.',
+  home_editorial: 'Sección central: bloque editorial sobre Lingerie Luxury, debajo de categorías y nuevos ingresos.',
+  home_outlet: 'Sección de promociones: bloque ancho con ofertas, cerca del final de la página de inicio.',
+}
+
 export default function AdminImagenesSitio() {
   const [banners, setBanners] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -35,13 +41,13 @@ export default function AdminImagenesSitio() {
     }
   }
 
-  if (cargando) return <p className="text-sm text-ink/55">Cargando imágenes del sitio…</p>
+  if (cargando) return <p className="text-sm text-ink/55">Cargando imágenes por sección…</p>
 
   return (
     <section className="mx-auto max-w-6xl">
       <p className="etiqueta text-wine">Diseño</p>
-      <h1 className="titulo-seccion mt-2 text-[36px] sm:text-[42px]">Imágenes del sitio</h1>
-      <p className="mt-2 text-sm font-light text-ink/60">Modificá las imágenes principales de la home y los datos que las acompañan.</p>
+      <h1 className="titulo-seccion mt-2 text-[36px] sm:text-[42px]">Imágenes por sección</h1>
+      <p className="mt-2 text-sm font-light text-ink/60">Elegí exactamente dónde cambia cada imagen y qué texto acompaña esa sección de la página de inicio.</p>
       {error && <Aviso tipo="error" onCerrar={() => setError(null)}>{error}</Aviso>}
       {mensaje && <div className="mt-5"><Aviso onCerrar={() => setMensaje(null)}>{mensaje}</Aviso></div>}
 
@@ -79,7 +85,13 @@ function BannerEditor({ banner, onGuardar }) {
 
   return (
     <article className="border border-ink/10 bg-white/60 p-5">
-      <h2 className="font-display text-2xl text-ink">{NOMBRES[banner.ubicacion] || banner.ubicacion}</h2>
+      <div>
+        <p className="etiqueta text-[10px] text-wine">Sección de la página de inicio</p>
+        <h2 className="mt-1 font-display text-2xl text-ink">{NOMBRES[banner.ubicacion] || banner.ubicacion}</h2>
+        <p className="mt-2 max-w-2xl text-sm font-light leading-relaxed text-ink/60">
+          {DESCRIPCIONES[banner.ubicacion] || 'Imagen y contenido de una sección específica de la página de inicio.'}
+        </p>
+      </div>
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <div>
           <p className="etiqueta mb-2 text-[10px] text-ink/50">Versión de escritorio</p>

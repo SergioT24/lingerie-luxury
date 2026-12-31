@@ -6,9 +6,10 @@ import { Icono } from '../../components/ui/Icono'
 const NAVEGACION = [
   { a: '/admin', nombre: 'Resumen', icono: 'panel', fin: true },
   { a: '/admin/productos', nombre: 'Productos', icono: 'etiqueta' },
+  { a: '/admin/categorias', nombre: 'Categorías', icono: 'panel' },
   { a: '/admin/pedidos', nombre: 'Pedidos', icono: 'bolsa' },
   { a: '/admin/usuarios', nombre: 'Usuarios', icono: 'usuario' },
-  { a: '/admin/imagenes', nombre: 'Imágenes del sitio', icono: 'imagen' },
+  { a: '/admin/imagenes', nombre: 'Imágenes por sección', icono: 'imagen' },
 ]
 
 function iniciales(nombre = '') {

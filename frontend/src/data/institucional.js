@@ -6,12 +6,12 @@ export const PAGINAS_INSTITUCIONALES = [
   {
     slug: 'quienes-somos',
     titulo: 'Quiénes somos',
-    bajada: 'Lingerie Luxury nace de una idea simple: que cada mujer se sienta cómoda, deseable y poderosa con lo que lleva puesto.',
+    bajada: 'Lingerie Luxury nace de una idea simple: que cada persona se sienta cómoda, deseable y poderosa con lo que lleva puesto.',
     secciones: [
       {
         titulo: 'Nuestra historia',
         parrafos: [
-          'Somos un emprendimiento argentino que diseña y selecciona lencería pensando en el cuerpo real. Empezamos con una pequeña colección de conjuntos de encaje y hoy acompañamos a miles de clientas en todo el país.',
+          'Somos un emprendimiento argentino que diseña y selecciona lencería pensando en el cuerpo real. Empezamos con una pequeña colección de conjuntos de encaje y hoy acompañamos a miles de personas en todo el país.',
           'Cada pieza se elige por su calidad, su calce y su diseño. Trabajamos con talles inclusivos y priorizamos telas suaves, avíos duraderos y terminaciones cuidadas.',
         ],
       },
