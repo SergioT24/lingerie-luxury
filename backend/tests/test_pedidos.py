@@ -60,6 +60,7 @@ def test_pedido_invitada_calcula_totales_y_descuenta_stock(client, app):
     pedido = respuesta.get_json()['pedido']
 
     assert pedido['numero'].startswith('LL-') and len(pedido['numero']) == 9
+    assert respuesta.get_json()['notificaciones'] == {'email': False, 'whatsapp': False}
     assert pedido['estado'] == 'PENDIENTE'
     assert pedido['usuario_id'] is None
     assert pedido['subtotal'] == 54900.0

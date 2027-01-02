@@ -10,28 +10,22 @@ export const USUARIOS_DEMO = [
 const esperar = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms))
 const sinPassword = ({ password: _password, ...usuario }) => usuario
 
-export async function loginApi(email, password, codigoMfa = '') {
+export async function loginApi(email, password) {
   if (MODO_DEMO) {
     await esperar()
     const encontrado = USUARIOS_DEMO.find(
       (u) => u.email.toLowerCase() === String(email).trim().toLowerCase() && u.password === password,
     )
     if (!encontrado) throw new Error('Email o contraseña incorrectos.')
-    if (encontrado.rol === 'ADMIN') throw new Error('El modo demo no habilita acceso de administrador. Usá la API con 2FA configurado.')
     return { token: `demo.${btoa(encontrado.email)}.${Date.now()}`, usuario: sinPassword(encontrado) }
   }
-  const { data } = await client.post('/api/auth/login', { email, password, codigo_mfa: codigoMfa })
+  const { data } = await client.post('/api/auth/login', { email, password })
   return { ...data, usuario: data.usuario || null }
 }
 
 export async function loginGoogleApi(credential) {
   if (MODO_DEMO) throw new Error('Google Sign-In requiere el modo persistente.')
   const { data } = await client.post('/api/auth/google', { credential })
-  return { ...data, usuario: data.usuario || null }
-}
-
-export async function verificarLoginMfaApi(email, codigo) {
-  const { data } = await client.post('/api/auth/mfa/verify-login', { email, codigo })
   return { ...data, usuario: data.usuario || null }
 }
 
@@ -94,7 +88,3 @@ export async function confirmarResetApi(token, password) {
   return data
 }
 
-export async function loginConCodigoMfaSetup(email, password, codigoMfa) {
-  const { data } = await client.post('/api/auth/login', { email, password, codigo_mfa: codigoMfa })
-  return data
-}

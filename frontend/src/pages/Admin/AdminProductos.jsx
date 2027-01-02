@@ -15,6 +15,7 @@ import { Icono } from '../../components/ui/Icono'
 import { formatearPrecio } from '../../utils/format'
 import { resolverImagen } from '../../utils/imagenes'
 import AdminProductoModal from './AdminProductoModal'
+import AdminCargaMasiva from './AdminCargaMasiva'
 
 const CLASE_ACCION =
   'flex h-9 w-9 items-center justify-center border border-ink/15 text-ink/60 transition-colors hover:border-wine hover:text-wine disabled:cursor-not-allowed disabled:opacity-40'
@@ -28,24 +29,30 @@ export default function AdminProductos() {
 
   const [busqueda, setBusqueda] = useState('')
   const [filtroCategoria, setFiltroCategoria] = useState('todas')
+  const [filtroSubcategoria, setFiltroSubcategoria] = useState('todas')
   const [filtroEstado, setFiltroEstado] = useState('todos')
   const [orden, setOrden] = useState({ clave: 'nombre', direccion: 'asc' })
   const [columnasVisibles, setColumnasVisibles] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('ll_admin_productos_columnas')) || {
+      const guardadas = JSON.parse(localStorage.getItem('ll_admin_productos_columnas')) || {}
+      return {
         producto: true,
         categoria: true,
+        subcategoria: true,
         precio: true,
         stock: true,
+        color_sin_stock: true,
         estado: true,
         acciones: true,
+        ...guardadas,
       }
     } catch {
-      return { producto: true, categoria: true, precio: true, stock: true, estado: true, acciones: true }
+      return { producto: true, categoria: true, subcategoria: true, precio: true, stock: true, color_sin_stock: true, estado: true, acciones: true }
     }
   })
 
   const [modal, setModal] = useState(null)
+  const [cargaMasivaAbierta, setCargaMasivaAbierta] = useState(false)
   const [aviso, setAviso] = useState(null)
   const [errorAccion, setErrorAccion] = useState(null)
   const [ocupadoId, setOcupadoId] = useState(null)
@@ -158,6 +165,7 @@ export default function AdminProductos() {
     const texto = busqueda.trim().toLowerCase()
     const resultado = productos.filter((producto) => {
       if (filtroCategoria !== 'todas' && producto.categoria !== filtroCategoria) return false
+      if (filtroSubcategoria !== 'todas' && producto.subcategoria !== filtroSubcategoria) return false
       if (filtroEstado === 'activos' && !producto.activo) return false
       if (filtroEstado === 'inactivos' && producto.activo) return false
       if (filtroEstado === 'sin_stock' && !producto.tiene_stock_agotado) return false
@@ -193,10 +201,11 @@ export default function AdminProductos() {
     })
   }, [productos, busqueda, filtroCategoria, filtroEstado, orden])
 
-  const hayFiltros = busqueda.trim() !== '' || filtroCategoria !== 'todas' || filtroEstado !== 'todos'
+  const hayFiltros = busqueda.trim() !== '' || filtroCategoria !== 'todas' || filtroSubcategoria !== 'todas' || filtroEstado !== 'todos'
   const limpiarFiltros = () => {
     setBusqueda('')
     setFiltroCategoria('todas')
+    setFiltroSubcategoria('todas')
     setFiltroEstado('todos')
   }
 
@@ -223,10 +232,16 @@ export default function AdminProductos() {
           <h1 className="titulo-seccion mt-2 text-[36px] sm:text-[42px]">Productos</h1>
           <p className="mt-2 text-sm font-light text-ink/60">Creá, editá y ordená los productos y sus fotos.</p>
         </div>
-        <Boton onClick={abrirNuevo} variante="oscuro">
-          <Icono nombre="mas" className="h-4 w-4" />
-          Nuevo producto
-        </Boton>
+        <div className="flex gap-2">
+          <Boton onClick={() => setCargaMasivaAbierta(true)} variante="contorno">
+            <Icono nombre="subir" className="h-4 w-4" />
+            Carga rápida
+          </Boton>
+          <Boton onClick={abrirNuevo} variante="oscuro">
+            <Icono nombre="mas" className="h-4 w-4" />
+            Nuevo producto
+          </Boton>
+        </div>
       </header>
 
       {aviso && <Aviso onCerrar={() => setAviso(null)}>{aviso}</Aviso>}
@@ -251,7 +266,10 @@ export default function AdminProductos() {
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={filtroCategoria}
-            onChange={(evento) => setFiltroCategoria(evento.target.value)}
+            onChange={(evento) => {
+              setFiltroCategoria(evento.target.value)
+              setFiltroSubcategoria('todas')
+            }}
             aria-label="Filtrar por categoría"
             className="campo w-auto min-w-[170px] cursor-pointer py-2.5"
           >
@@ -260,6 +278,21 @@ export default function AdminProductos() {
               <option key={categoria.id} value={categoria.nombre}>
                 {categoria.nombre}
               </option>
+            ))}
+          </select>
+          <select
+            value={filtroSubcategoria}
+            onChange={(evento) => setFiltroSubcategoria(evento.target.value)}
+            aria-label="Filtrar por subcategoría"
+            className="campo w-auto min-w-[170px] cursor-pointer py-2.5"
+          >
+            <option value="todas">Todas las subcategorías</option>
+            {[...new Set(
+              productos
+                .map((producto) => producto.subcategoria)
+                .filter(Boolean),
+            )].sort((a, b) => a.localeCompare(b, 'es')).map((subcategoria) => (
+              <option key={subcategoria} value={subcategoria}>{subcategoria}</option>
             ))}
           </select>
           <select
@@ -307,8 +340,10 @@ export default function AdminProductos() {
             {[
               ['producto', 'Producto'],
               ['categoria', 'Categoría'],
+              ['subcategoria', 'Subcategoría'],
               ['precio', 'Precio'],
               ['stock', 'Stock'],
+              ['color_sin_stock', 'Color sin stock'],
               ['estado', 'Estado'],
               ['acciones', 'Acciones'],
             ].map(([clave, etiqueta]) => (
@@ -348,13 +383,15 @@ export default function AdminProductos() {
           </div>
 
           <div className="overflow-x-auto border border-ink/10 bg-white/60">
-            <table className="w-full min-w-[940px] text-left">
+            <table className="w-full min-w-[1060px] text-left">
               <thead>
                 <tr className="bg-shell/70 text-[10px] font-medium uppercase tracking-[0.16em] text-ink/50">
                   {columnasVisibles.producto && <th scope="col" className="px-4 py-3.5 font-medium"><button type="button" onClick={() => cambiarOrden('nombre')}>Producto {orden.clave === 'nombre' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}</button></th>}
                   {columnasVisibles.categoria && <th scope="col" className="px-4 py-3.5 font-medium"><button type="button" onClick={() => cambiarOrden('categoria')}>Categoría {orden.clave === 'categoria' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}</button></th>}
+                  {columnasVisibles.subcategoria && <th scope="col" className="px-4 py-3.5 font-medium">Subcategoría</th>}
                   {columnasVisibles.precio && <th scope="col" className="px-4 py-3.5 font-medium"><button type="button" onClick={() => cambiarOrden('precio')}>Precio {orden.clave === 'precio' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}</button></th>}
                   {columnasVisibles.stock && <th scope="col" className="px-4 py-3.5 font-medium"><button type="button" onClick={() => cambiarOrden('stock')}>Stock {orden.clave === 'stock' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}</button></th>}
+                  {columnasVisibles.color_sin_stock && <th scope="col" className="px-4 py-3.5 font-medium">Color sin stock</th>}
                   {columnasVisibles.estado && <th scope="col" className="px-4 py-3.5 font-medium"><button type="button" onClick={() => cambiarOrden('estado')}>Estado {orden.clave === 'estado' ? (orden.direccion === 'asc' ? '↑' : '↓') : ''}</button></th>}
                   {columnasVisibles.acciones && <th scope="col" className="px-4 py-3.5 text-right font-medium">Acciones</th>}
                 </tr>
@@ -388,6 +425,7 @@ export default function AdminProductos() {
                       </div>
                     </td>}
                     {columnasVisibles.categoria && <td className="whitespace-nowrap px-4 py-3.5 text-xs font-light text-ink/70">{producto.categoria}</td>}
+                    {columnasVisibles.subcategoria && <td className="whitespace-nowrap px-4 py-3.5 text-xs font-light text-ink/70">{producto.subcategoria || '—'}</td>}
                     {columnasVisibles.precio && <td className="whitespace-nowrap px-4 py-3.5">
                       <p className="text-sm font-normal text-ink">{formatearPrecio(producto.precio)}</p>
                       {producto.precio_anterior && producto.precio_anterior > producto.precio && (
@@ -398,6 +436,27 @@ export default function AdminProductos() {
                       <span className={`text-sm ${producto.stock_total > 0 ? 'font-normal text-ink' : 'font-medium text-wine'}`}>
                         {producto.stock_total > 0 ? `${producto.stock_total} u.` : 'Sin stock'}
                       </span>
+                    </td>}
+                    {columnasVisibles.color_sin_stock && <td className="px-4 py-3.5">
+                      {producto.colores_sin_stock?.length ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {producto.colores_sin_stock.map((color) => (
+                            <span
+                              key={color.nombre}
+                              className="inline-flex items-center gap-1.5 whitespace-nowrap border border-ink/10 bg-white px-2 py-1 text-[11px] text-ink/70"
+                            >
+                              <span
+                                className="h-3 w-3 rounded-full border border-ink/15"
+                                style={{ backgroundColor: color.hex }}
+                                aria-hidden="true"
+                              />
+                              {color.nombre}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-ink/35">—</span>
+                      )}
                     </td>}
                     {columnasVisibles.estado && <td className="px-4 py-3.5">
                       <div className="flex flex-wrap gap-1.5">
@@ -483,6 +542,16 @@ export default function AdminProductos() {
           categorias={categorias}
           onCerrar={() => setModal(null)}
           onGuardado={alGuardar}
+        />
+      )}
+      {cargaMasivaAbierta && (
+        <AdminCargaMasiva
+          categorias={categorias}
+          onCerrar={() => setCargaMasivaAbierta(false)}
+          onGuardado={(cantidad) => {
+            setAviso(`${cantidad} producto(s) creado(s) desde la carga rápida.`)
+            cargar(true)
+          }}
         />
       )}
     </div>

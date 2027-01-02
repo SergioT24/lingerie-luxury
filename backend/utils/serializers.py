@@ -37,6 +37,18 @@ def serializar_categoria(categoria):
         'descripcion': categoria.descripcion or '',
         'imagen': url_media(categoria.imagen),
         'orden': categoria.orden,
+        'subcategorias': [
+            {
+                'id': subcategoria.id,
+                'nombre': subcategoria.nombre,
+                'slug': subcategoria.slug,
+                'descripcion': subcategoria.descripcion or '',
+                'orden': subcategoria.orden,
+                'activo': bool(subcategoria.activo),
+            }
+            for subcategoria in categoria.subcategorias
+            if subcategoria.activo
+        ],
     }
 
 
@@ -75,6 +87,7 @@ def serializar_producto(producto):
         )
 
     categoria = producto.categoria
+    subcategoria = producto.subcategoria
     return {
         'id': producto.id,
         'nombre': producto.nombre,
@@ -84,6 +97,11 @@ def serializar_producto(producto):
             {'id': categoria.id, 'nombre': categoria.nombre, 'slug': categoria.slug} if categoria else None
         ),
         'categoria_id': producto.categoria_id,
+        'subcategoria': (
+            {'id': subcategoria.id, 'nombre': subcategoria.nombre, 'slug': subcategoria.slug}
+            if subcategoria else None
+        ),
+        'subcategoria_id': producto.subcategoria_id,
         'precio': numero(producto.precio),
         'precio_anterior': numero(producto.precio_anterior),
         'en_oferta': bool(producto.en_oferta),
@@ -104,12 +122,24 @@ def serializar_producto(producto):
 def serializar_producto_lista_admin(producto):
     """Fila de la tabla del panel de administración."""
     principal = producto.imagen_principal
+    colores_sin_stock = []
+    for variante in producto.variantes:
+        if variante.stock <= 0 and not any(
+            color['nombre'].lower() == variante.color.lower()
+            for color in colores_sin_stock
+        ):
+            colores_sin_stock.append({
+                'nombre': variante.color,
+                'hex': variante.color_hex,
+            })
     return {
         'id': producto.id,
         'nombre': producto.nombre,
         'slug': producto.slug,
         'sku': producto.sku,
         'categoria': producto.categoria.nombre if producto.categoria else 'Sin categoría',
+        'subcategoria': producto.subcategoria.nombre if producto.subcategoria else None,
+        'subcategoria_id': producto.subcategoria_id,
         'precio': numero(producto.precio),
         'precio_anterior': numero(producto.precio_anterior),
         'activo': bool(producto.activo),
@@ -118,6 +148,7 @@ def serializar_producto_lista_admin(producto):
         'imagen_principal': url_media(principal.archivo) if principal else None,
         'stock_total': producto.stock_total,
         'tiene_stock_agotado': any(variante.stock <= 0 for variante in producto.variantes),
+        'colores_sin_stock': colores_sin_stock,
     }
 
 

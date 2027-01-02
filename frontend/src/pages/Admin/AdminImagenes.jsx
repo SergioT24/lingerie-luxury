@@ -10,13 +10,22 @@ import {
 import { MODO_DEMO } from '../../api/catalogo'
 import { mensajeDeError } from '../../api/client'
 import { resolverImagen } from '../../utils/imagenes'
-import { Aviso, Casilla, Insignia } from '../../components/admin/Campos'
+import { Aviso, Insignia } from '../../components/admin/Campos'
 import { Boton } from '../../components/ui/Boton'
 import { Icono } from '../../components/ui/Icono'
 
 function formatearPeso(bytes = 0) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function descripcionDesdeNombre(nombre = '') {
+  return String(nombre)
+    .replace(/\.[^.]+$/, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^./, (letra) => letra.toUpperCase())
 }
 
 function FilaImagen({ imagen, posicion, total, onGuardarAlt, onMarcarPrincipal, onMover, onEliminar, onReemplazar }) {
@@ -165,68 +174,97 @@ function FilaImagen({ imagen, posicion, total, onGuardarAlt, onMarcarPrincipal, 
  * Gestor de imágenes de un producto: subir, definir principal, reordenar,
  * editar el texto alternativo y eliminar. Se usa dentro del modal de producto.
  */
-export function AdminImagenes({ productoId, imagenes = [], nombreProducto, onRefrescar }) {
-  const [archivo, setArchivo] = useState(null)
-  const [vistaPrevia, setVistaPrevia] = useState(null)
-  const [alt, setAlt] = useState('')
-  const [esPrincipal, setEsPrincipal] = useState(false)
+export function AdminImagenes({
+  productoId,
+  imagenes = [],
+  nombreProducto,
+  onRefrescar,
+  archivosPendientes = [],
+  onArchivosPendientes,
+}) {
+  const [archivos, setArchivos] = useState([])
+  const [vistasPrevias, setVistasPrevias] = useState([])
   const [subiendo, setSubiendo] = useState(false)
   const [errorSubida, setErrorSubida] = useState(null)
   const [mensaje, setMensaje] = useState(null)
   const inputRef = useRef(null)
 
   useEffect(() => {
-    if (!archivo) {
-      setVistaPrevia(null)
+    if (!productoId && archivosPendientes.length) {
+      setArchivos(archivosPendientes)
+    }
+  }, [productoId, archivosPendientes])
+
+  useEffect(() => {
+    if (archivos.length === 0) {
+      setVistasPrevias([])
       return undefined
     }
-    const url = URL.createObjectURL(archivo)
-    setVistaPrevia(url)
-    return () => URL.revokeObjectURL(url)
-  }, [archivo])
+    const urls = archivos.map((archivo) => URL.createObjectURL(archivo))
+    setVistasPrevias(urls)
+    return () => urls.forEach((url) => URL.revokeObjectURL(url))
+  }, [archivos])
 
   const ordenadas = [...imagenes].sort((a, b) => a.orden - b.orden)
 
   const elegirArchivo = (evento) => {
-    const elegido = evento.target.files?.[0] || null
+    const elegidos = Array.from(evento.target.files || [])
     setErrorSubida(null)
     setMensaje(null)
-    if (!elegido) {
-      setArchivo(null)
+    if (elegidos.length === 0) {
+      setArchivos([])
       return
     }
-    if (!TIPOS_IMAGEN_ACEPTADOS.includes(elegido.type)) {
-      setArchivo(null)
+    const formatoInvalido = elegidos.find((archivo) =>
+      !TIPOS_IMAGEN_ACEPTADOS.includes(archivo.type)
+      && !/\.(jpe?g|png|webp|avif)$/i.test(archivo.name),
+    )
+    if (formatoInvalido) {
+      setArchivos([])
       evento.target.value = ''
-      setErrorSubida('Formato no permitido. Usá JPG, PNG, WebP o AVIF.')
+      setErrorSubida(`“${formatoInvalido.name}” tiene un formato no permitido. Usá JPG, PNG, WebP o AVIF.`)
       return
     }
-    if (elegido.size > TAMANO_MAXIMO_IMAGEN_MB * 1024 * 1024) {
-      setArchivo(null)
+    const demasiadoGrande = elegidos.find((archivo) => archivo.size > TAMANO_MAXIMO_IMAGEN_MB * 1024 * 1024)
+    if (demasiadoGrande) {
+      setArchivos([])
       evento.target.value = ''
-      setErrorSubida(`La imagen pesa ${formatearPeso(elegido.size)} y el máximo es ${TAMANO_MAXIMO_IMAGEN_MB} MB.`)
+      setErrorSubida(`“${demasiadoGrande.name}” pesa ${formatearPeso(demasiadoGrande.size)} y el máximo es ${TAMANO_MAXIMO_IMAGEN_MB} MB.`)
       return
     }
-    setArchivo(elegido)
+    setArchivos(elegidos)
+    if (!productoId) onArchivosPendientes?.(elegidos)
+    evento.target.value = ''
   }
 
   const subir = async (evento) => {
     evento.preventDefault()
-    if (!archivo || subiendo) return
+    if (archivos.length === 0 || subiendo) return
     setSubiendo(true)
     setErrorSubida(null)
     setMensaje(null)
     try {
-      await subirImagenAdmin(productoId, { archivo, alt, esPrincipal })
+      if (!productoId) {
+        onArchivosPendientes?.(archivos)
+        setMensaje(`${archivos.length} imagen(es) quedan listas para subir al guardar el producto.`)
+        setSubiendo(false)
+        return
+      }
+      const cantidad = archivos.length
+      for (const [indice, archivo] of archivos.entries()) {
+        await subirImagenAdmin(productoId, {
+          archivo,
+          alt: descripcionDesdeNombre(archivo.name),
+          esPrincipal: imagenes.length === 0 && indice === 0,
+        })
+      }
       await onRefrescar()
-      setArchivo(null)
-      setAlt('')
-      setEsPrincipal(false)
+      setArchivos([])
       if (inputRef.current) inputRef.current.value = ''
       setMensaje(
         MODO_DEMO
-          ? 'Imagen agregada al producto (solo en esta sesión de demo).'
-          : 'Imagen subida, convertida a WebP y guardada.',
+          ? `${cantidad} imagen(es) agregada(s) al producto (solo en esta sesión de demo).`
+          : `${cantidad} imagen(es) subida(s), convertida(s) a WebP y guardada(s).`,
       )
     } catch (err) {
       setErrorSubida(mensajeDeError(err, 'No pudimos subir la imagen.'))
@@ -314,75 +352,58 @@ export function AdminImagenes({ productoId, imagenes = [], nombreProducto, onRef
       </section>
 
       <form onSubmit={subir} className="border border-ink/12 bg-shell/60 p-5">
-        <h3 className="font-display text-[26px] font-medium leading-none text-ink">Subir una imagen</h3>
+        <h3 className="font-display text-[26px] font-medium leading-none text-ink">Subir varias imágenes</h3>
         <p className="mt-2 text-xs font-light leading-relaxed text-ink/55">
           {MODO_DEMO
             ? 'En modo demo la imagen se muestra al instante en la tienda, pero no se guarda en el servidor ni se convierte a WebP.'
             : `Formatos JPG, PNG, WebP o AVIF · hasta ${TAMANO_MAXIMO_IMAGEN_MB} MB. El servidor la redimensiona (máximo 1600 px), la convierte a WebP y la guarda con un nombre único.`}
         </p>
 
-        <div className="mt-5 grid gap-5 md:grid-cols-[140px_1fr]">
-          <div className="relative aspect-[4/5] w-full overflow-hidden border border-dashed border-ink/20 bg-white/70">
-            {vistaPrevia ? (
-              <img src={vistaPrevia} alt="Vista previa de la nueva imagen" className="h-full w-full object-cover" />
-            ) : (
-              <span className="flex h-full w-full flex-col items-center justify-center gap-2 text-ink/35">
-                <Icono nombre="imagen" className="h-6 w-6" />
-                <span className="text-[10px] uppercase tracking-[0.16em]">Vista previa</span>
-              </span>
-            )}
-          </div>
+        <div className="mt-5 space-y-4">
+          {vistasPrevias.length > 0 && (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {vistasPrevias.map((url, indice) => (
+                <div key={url} className="relative aspect-[4/5] overflow-hidden border border-ink/10 bg-white">
+                  <img src={url} alt={`Vista previa ${indice + 1}`} className="h-full w-full object-cover" />
+                  <span className="absolute bottom-1 right-1 bg-ink/75 px-1.5 py-0.5 text-[9px] text-cream">{indice + 1}</span>
+                </div>
+              ))}
+            </div>
+          )}
 
-          <div className="space-y-4">
             <div>
               <label htmlFor="imagen-archivo" className="etiqueta text-[10px] text-ink/55">
-                Archivo de imagen
+                Archivos de imagen
               </label>
               <input
                 ref={inputRef}
                 id="imagen-archivo"
                 type="file"
-                accept={TIPOS_IMAGEN_ACEPTADOS.join(',')}
+                multiple
+                accept=".jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif"
                 onChange={elegirArchivo}
                 className="mt-2 block w-full cursor-pointer text-sm font-light text-ink/65 file:mr-4 file:cursor-pointer file:border-0 file:bg-ink file:px-4 file:py-2.5 file:text-[11px] file:font-medium file:uppercase file:tracking-[0.16em] file:text-cream hover:file:bg-wine"
               />
-              {archivo && (
-                <p className="mt-2 text-[11px] font-light text-ink/50">
-                  {archivo.name} · {formatearPeso(archivo.size)}
-                </p>
+              {archivos.length > 0 && (
+                <div className="mt-3 space-y-1">
+                  {archivos.map((archivo) => (
+                    <p key={`${archivo.name}-${archivo.size}`} className="text-[11px] font-light text-ink/50">
+                      {archivo.name} · {descripcionDesdeNombre(archivo.name)} · {formatearPeso(archivo.size)}
+                    </p>
+                  ))}
+                </div>
               )}
+              <p className="mt-2 text-[11px] font-light text-ink/45">
+                El nombre de cada archivo se usa como descripción y texto alternativo. La primera imagen se marca como principal si el producto no tiene fotos.
+              </p>
             </div>
-
-            <div>
-              <label htmlFor="imagen-alt" className="etiqueta text-[10px] text-ink/55">
-                Texto alternativo (opcional)
-              </label>
-              <input
-                id="imagen-alt"
-                value={alt}
-                onChange={(evento) => setAlt(evento.target.value)}
-                maxLength={180}
-                placeholder="Ej.: Conjunto Encaje Noir, vista principal"
-                className="campo mt-2"
-              />
-              <p className="mt-1.5 text-[11px] font-light text-ink/45">Si lo dejás vacío, usamos el nombre del producto.</p>
-            </div>
-
-            <Casilla
-              nombre="imagen-principal"
-              etiqueta="Usar como imagen principal"
-              descripcion="Reemplaza a la principal actual. Si es la primera foto del producto, se marca sola."
-              checked={esPrincipal}
-              onChange={(evento) => setEsPrincipal(evento.target.checked)}
-            />
 
             {errorSubida && <Aviso tipo="error">{errorSubida}</Aviso>}
 
-            <Boton type="submit" variante="oscuro" disabled={!archivo || subiendo}>
+            <Boton type="submit" variante="oscuro" disabled={archivos.length === 0 || subiendo}>
               <Icono nombre="subir" className="h-4 w-4" />
-              {subiendo ? 'Subiendo…' : 'Subir imagen'}
+              {subiendo ? 'Subiendo…' : `Subir ${archivos.length || ''} imagen(es)`}
             </Boton>
-          </div>
         </div>
       </form>
     </div>

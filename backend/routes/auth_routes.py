@@ -1,4 +1,4 @@
-"""Autenticación: registro verificado, login con MFA y perfil de cuenta."""
+"""Autenticación: registro verificado, login sencillo y perfil de cuenta."""
 from datetime import datetime, timezone
 import jwt
 from sqlalchemy.exc import IntegrityError
@@ -19,8 +19,6 @@ from services.auth_security_service import (
     registrar_login_fallido,
     enviar_verificacion,
     consumir_verificacion,
-    enviar_codigo_login,
-    consumir_codigo_login,
     token_reset_password,
     consumir_reset_password,
 )
@@ -89,20 +87,6 @@ def login_google():
     administradores = {value.lower() for value in (current_app.config.get('GOOGLE_ADMIN_EMAILS') or [])}
     if email in administradores:
         usuario.rol = 'ADMIN'
-
-    if usuario.rol == 'ADMIN' and current_app.config.get('MFA_ENFORCE_ADMINS'):
-        try:
-            enviar_codigo_login(usuario)
-            db.session.commit()
-        except ErrorCorreo:
-            db.session.rollback()
-            return jsonify({'error': 'No pudimos enviar el código de acceso. Intentá nuevamente.'}), 503
-        return jsonify({
-            'mfa_requerido': True,
-            'metodo_mfa': 'email',
-            'email': usuario.email,
-            'error': 'Enviamos un código de 6 dígitos a tu correo.',
-        }), 403
 
     db.session.commit()
     limpiar_login_fallido(f"{email}|{request.remote_addr or 'unknown'}")
@@ -239,50 +223,8 @@ def login():
     if not usuario.email_verificado_en:
         return jsonify({'error': 'Confirmá tu correo desde el enlace que te enviamos antes de ingresar.'}), 403
 
-    if usuario.rol == 'ADMIN' and current_app.config.get('MFA_ENFORCE_ADMINS'):
-        codigo = str(datos.get('codigo_mfa') or '')
-        if not codigo:
-            try:
-                enviar_codigo_login(usuario)
-                db.session.commit()
-            except ErrorCorreo:
-                db.session.rollback()
-                return jsonify({'error': 'No pudimos enviar el código de acceso. Intentá nuevamente.'}), 503
-            return jsonify({
-                'mfa_requerido': True,
-                'metodo_mfa': 'email',
-                'email': usuario.email,
-                'error': 'Enviamos un código de 6 dígitos a tu correo.',
-            }), 403
-        if not consumir_codigo_login(usuario, codigo):
-            registrar_login_fallido(clave_intento)
-            return jsonify({
-                'mfa_requerido': True,
-                'metodo_mfa': 'email',
-                'email': usuario.email,
-                'error': 'El código no es válido o venció.',
-            }), 401
-
     limpiar_login_fallido(clave_intento)
 
-    return responder_sesion(usuario)
-
-
-@auth_bp.post('/mfa/verify-login')
-def verificar_codigo_login():
-    datos = request.get_json(silent=True) or {}
-    email = texto(datos.get('email'), maximo=160).lower()
-    codigo = str(datos.get('codigo') or '')
-    usuario = Usuario.query.filter(func.lower(Usuario.email) == email).first()
-    clave = f"mfa-login|{email}|{request.remote_addr or 'unknown'}"
-    if login_bloqueado(clave):
-        return jsonify({'error': 'Demasiados intentos. Esperá unos minutos.'}), 429
-    if not usuario or usuario.rol != 'ADMIN' or not usuario.activo or not usuario.email_verificado_en:
-        return jsonify({'error': 'El código no es válido o venció.'}), 401
-    if not consumir_codigo_login(usuario, codigo):
-        registrar_login_fallido(clave)
-        return jsonify({'error': 'El código no es válido o venció.'}), 401
-    limpiar_login_fallido(clave)
     return responder_sesion(usuario)
 
 

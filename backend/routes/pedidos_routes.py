@@ -4,6 +4,7 @@ from sqlalchemy.orm import selectinload
 
 from models import Pedido
 from services.pedidos_service import ErrorPedido, crear_pedido
+from services.notificaciones_pedido_service import enviar_confirmacion_pedido
 from utils.auth import token_required, usuario_actual_opcional
 from utils.serializers import serializar_pedido
 
@@ -22,7 +23,11 @@ def crear():
         pedido = crear_pedido(datos, usuario)
     except ErrorPedido as exc:
         return jsonify({'error': str(exc)}), 400
-    return jsonify({'pedido': serializar_pedido(pedido)}), 201
+    notificaciones = enviar_confirmacion_pedido(pedido)
+    return jsonify({
+        'pedido': serializar_pedido(pedido),
+        'notificaciones': notificaciones,
+    }), 201
 
 
 @pedidos_bp.get('/mios')

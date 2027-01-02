@@ -40,6 +40,24 @@ export async function eliminarCategoriaAdmin(id) {
   return data
 }
 
+export async function crearSubcategoriaAdmin(categoriaId, cambios) {
+  if (MODO_DEMO) throw new Error('La gestión de subcategorías requiere el modo persistente.')
+  const { data } = await client.post(`/api/admin/categorias/${categoriaId}/subcategorias`, cambios)
+  return data.subcategoria
+}
+
+export async function actualizarSubcategoriaAdmin(id, cambios) {
+  if (MODO_DEMO) throw new Error('La gestión de subcategorías requiere el modo persistente.')
+  const { data } = await client.patch(`/api/admin/subcategorias/${id}`, cambios)
+  return data.subcategoria
+}
+
+export async function eliminarSubcategoriaAdmin(id) {
+  if (MODO_DEMO) throw new Error('La gestión de subcategorías requiere el modo persistente.')
+  const { data } = await client.delete(`/api/admin/subcategorias/${id}`)
+  return data
+}
+
 export async function fetchAdminBanners() {
   if (MODO_DEMO) {
     await esperar()
@@ -135,6 +153,7 @@ function normalizarPayloadProducto(payload) {
     destacado: Boolean(payload.destacado),
     nuevo: Boolean(payload.nuevo),
     activo: payload.activo !== false,
+    subcategoria_id: payload.subcategoria_id ? Number(payload.subcategoria_id) : null,
     variantes,
   }
 }
@@ -161,6 +180,7 @@ function guardarEnRawDemo(raw, datos) {
     destacado: datos.destacado,
     nuevo: datos.nuevo,
     activo: datos.activo,
+    subcategoria_id: datos.subcategoria_id,
     variantes: datos.variantes.map((v) => ({ ...v })),
   })
 }
@@ -294,6 +314,8 @@ export async function fetchAdminProductos() {
       slug: p.slug,
       sku: p.sku,
       categoria: p.categoria?.nombre || 'Sin categoría',
+      subcategoria: p.subcategoria?.nombre || null,
+      subcategoria_id: p.subcategoria_id ?? null,
       precio: p.precio,
       precio_anterior: p.precio_anterior,
       activo: p.activo,
@@ -302,6 +324,17 @@ export async function fetchAdminProductos() {
       imagen_principal: p.imagen_principal,
       stock_total: p.variantes.reduce((total, v) => total + v.stock, 0),
       tiene_stock_agotado: p.variantes.some((variante) => Number(variante.stock) <= 0),
+      colores_sin_stock: p.variantes
+        .filter((variante) => Number(variante.stock) <= 0)
+        .reduce((colores, variante) => {
+          if (!colores.some((color) => color.nombre.toLowerCase() === String(variante.color).toLowerCase())) {
+            colores.push({
+              nombre: variante.color,
+              hex: variante.color_hex || '#1c1917',
+            })
+          }
+          return colores
+        }, []),
     }))
   }
   const { data } = await client.get('/api/admin/productos')
@@ -332,6 +365,68 @@ export async function crearProductoAdmin(payload) {
   }
   const { data } = await client.post('/api/admin/productos', datos)
   return data.producto
+}
+
+export async function crearProductosCargaMasiva({ categoriaId, subcategoriaId, productos, archivos, onProgreso }) {
+  if (!categoriaId) throw new Error('Elegí una categoría.')
+  if (!productos.length || !archivos.length) throw new Error('Seleccioná al menos una imagen.')
+  if (MODO_DEMO) {
+    await esperar(180)
+    const lista = obtenerProductosDemoRaw()
+    const creados = []
+    for (let indice = 0; indice < productos.length; indice += 1) {
+      onProgreso?.(Math.round(((indice + 1) / productos.length) * 100))
+      const fila = productos[indice]
+      const nuevoId = lista.reduce((maximo, producto) => Math.max(maximo, producto.id), 0) + 1
+      const categoria = construirCatalogoDemo().categorias.find((item) => item.id === Number(categoriaId))
+      if (!categoria) throw new Error('Elegí una categoría válida.')
+      const base = fila.nombre || slugify(String(archivos[indice].name).replace(/\.[^.]+$/, ''))
+      const raw = {
+        id: nuevoId,
+        nombre: base,
+        slug: `${slugify(base)}-${nuevoId}`,
+        sku: fila.sku || `LL-${String(nuevoId).padStart(3, '0')}`,
+        categoria_slug: categoria.slug,
+        categoria_id: categoria.id,
+        subcategoria_id: subcategoriaId ? Number(subcategoriaId) : null,
+        precio: Number(fila.precio) || 1,
+        precio_anterior: null,
+        descripcion_corta: String(fila.descripcion || '').slice(0, 255),
+        descripcion: String(fila.descripcion || ''),
+        destacado: false,
+        nuevo: true,
+        activo: true,
+        imagenes: [{
+          id: `${nuevoId}-img-1`,
+          url: URL.createObjectURL(archivos[indice]),
+          alt: String(fila.descripcion || base),
+          orden: 1,
+          principal: true,
+        }],
+        variantes: [{
+          talle: fila.talle || 'Único',
+          color: fila.color || 'Sin especificar',
+          color_hex: '#1c1917',
+          stock: Math.max(0, Number.parseInt(fila.stock, 10) || 0),
+        }],
+      }
+      lista.push(raw)
+      creados.push(productoDemoArmado(nuevoId))
+    }
+    return creados
+  }
+
+  const formulario = new FormData()
+  formulario.append('categoria_id', String(categoriaId))
+  if (subcategoriaId) formulario.append('subcategoria_id', String(subcategoriaId))
+  formulario.append('productos', JSON.stringify(productos))
+  archivos.forEach((archivo) => formulario.append('imagenes', archivo))
+  const { data } = await client.post('/api/admin/productos/carga-masiva', formulario, {
+    onUploadProgress: (evento) => {
+      if (evento.total) onProgreso?.(Math.round((evento.loaded / evento.total) * 100))
+    },
+  })
+  return data.productos
 }
 
 export async function actualizarProductoAdmin(id, payload) {

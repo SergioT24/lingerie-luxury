@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CarritoContext } from './carritoContexto'
 import { INFO_ENVIO } from '../data/navegacion'
+import { useAuth } from './authContexto'
 
-const CLAVE_CARRITO = 'll_carrito'
+const CLAVE_CARRITO_INVITADA = 'll_carrito'
+
+function claveCarrito(email) {
+  return email ? `ll_carrito:${email.toLowerCase()}` : CLAVE_CARRITO_INVITADA
+}
 
 function leerCarritoGuardado() {
   try {
@@ -19,12 +24,28 @@ function leerCarritoGuardado() {
  * El id es la combinación producto + talle + color.
  */
 export function CarritoProvider({ children }) {
-  const [items, setItems] = useState(leerCarritoGuardado)
+  const { usuario } = useAuth()
+  const [items, setItems] = useState(() => leerCarritoGuardado())
   const [carritoAbierto, setCarritoAbierto] = useState(false)
 
   useEffect(() => {
-    localStorage.setItem(CLAVE_CARRITO, JSON.stringify(items))
-  }, [items])
+    try {
+      const clave = claveCarrito(usuario?.email)
+      const guardado = JSON.parse(localStorage.getItem(clave))
+      if (usuario?.email) {
+        if (Array.isArray(guardado)) setItems(guardado)
+        else setItems(leerCarritoGuardado())
+      } else {
+        setItems(Array.isArray(guardado) ? guardado : [])
+      }
+    } catch {
+      setItems([])
+    }
+  }, [usuario?.email])
+
+  useEffect(() => {
+    localStorage.setItem(claveCarrito(usuario?.email), JSON.stringify(items))
+  }, [items, usuario?.email])
 
   const abrirCarrito = useCallback(() => setCarritoAbierto(true), [])
   const cerrarCarrito = useCallback(() => setCarritoAbierto(false), [])

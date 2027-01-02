@@ -3,7 +3,7 @@ from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
 from extensions import db
-from models import Categoria, Producto
+from models import Categoria, Subcategoria, Producto
 from utils.validaciones import PATRON_HEX, PATRON_SLUG, a_decimal, a_entero, slugify, texto
 
 MAXIMO_VARIANTES = 200
@@ -85,6 +85,20 @@ def validar_payload_producto(datos, producto=None):
         categoria = None
     if categoria is None:
         errores['categoria_id'] = 'Elegí una categoría válida.'
+
+    subcategoria = None
+    subcategoria_cruda = datos.get('subcategoria_id')
+    if subcategoria_cruda not in (None, ''):
+        try:
+            subcategoria_id = a_entero(subcategoria_cruda, minimo=1)
+            subcategoria = db.session.get(Subcategoria, subcategoria_id)
+        except ValueError:
+            subcategoria = None
+        if subcategoria is None:
+            errores['subcategoria_id'] = 'Elegí una subcategoría válida.'
+        elif categoria is not None and subcategoria.categoria_id != categoria.id:
+            subcategoria = None
+            errores['subcategoria_id'] = 'La subcategoría no pertenece a la categoría seleccionada.'
 
     # ---------- Precios ----------
     precio = None
@@ -169,6 +183,7 @@ def validar_payload_producto(datos, producto=None):
         'slug': slug,
         'sku': sku,
         'categoria_id': categoria.id,
+        'subcategoria_id': subcategoria.id if subcategoria else None,
         'precio': precio,
         'precio_anterior': precio_anterior,
         'descripcion_corta': descripcion_corta or None,

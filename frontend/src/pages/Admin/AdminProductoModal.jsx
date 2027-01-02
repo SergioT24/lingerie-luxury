@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { actualizarProductoAdmin, crearProductoAdmin, fetchAdminProducto } from '../../api/admin'
+import {
+  actualizarProductoAdmin,
+  crearProductoAdmin,
+  fetchAdminProducto,
+  subirImagenAdmin,
+} from '../../api/admin'
 import { mensajeDeError } from '../../api/client'
 import { Aviso, Campo, Casilla } from '../../components/admin/Campos'
 import { Modal } from '../../components/admin/Modal'
@@ -7,12 +12,27 @@ import { Boton } from '../../components/ui/Boton'
 import { Cargando } from '../../components/ui/Cargando'
 import { Icono } from '../../components/ui/Icono'
 import { AdminImagenes } from './AdminImagenes'
+import {
+  claveBorrador,
+  cargarBorrador,
+  guardarBorrador,
+  limpiarBorrador,
+  marcarCambioPendiente,
+  borrarCambioPendiente,
+  confirmarCambiosPendientes,
+  guardarArchivoBorrador,
+  cargarArchivoBorrador,
+  borrarArchivoBorrador,
+  guardarArchivosBorrador,
+  cargarArchivosBorrador,
+} from '../../utils/adminDrafts'
 
 const FORMULARIO_VACIO = {
   nombre: '',
   slug: '',
   sku: '',
   categoria_id: '',
+  subcategoria_id: '',
   precio: '',
   precio_anterior: '',
   descripcion_corta: '',
@@ -41,6 +61,7 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
   const [formulario, setFormulario] = useState(FORMULARIO_VACIO)
   const [variantes, setVariantes] = useState(() => [{ clave: 1, ...VARIANTE_VACIA }])
   const [imagenes, setImagenes] = useState([])
+  const [imagenesPendientes, setImagenesPendientes] = useState([])
   const [errores, setErrores] = useState({})
   const [guardando, setGuardando] = useState(false)
   const [errorGuardar, setErrorGuardar] = useState(null)
@@ -48,6 +69,19 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
   const [baseSnapshot, setBaseSnapshot] = useState(null)
 
   const claveRef = useRef(2)
+  const claveDraft = claveBorrador('producto', productoId || 'nuevo')
+
+  useEffect(() => {
+    if (productoId) return
+    const borrador = cargarBorrador('producto', 'nuevo')
+    if (borrador) {
+      setFormulario(borrador.formulario)
+      setVariantes(borrador.variantes.map((variante, indice) => ({ clave: claveRef.current + indice, ...variante })))
+      claveRef.current += (borrador.variantes?.length || 0)
+      setPestana(borrador.pestana === 'imagenes' ? 'imagenes' : 'datos')
+    }
+    setImagenesPendientes(cargarArchivosBorrador('producto', 'nuevo'))
+  }, [productoId])
 
   const aplicarProducto = useCallback((producto) => {
     const siguienteFormulario = {
@@ -55,6 +89,7 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
       slug: producto.slug || '',
       sku: producto.sku || '',
       categoria_id: producto.categoria?.id ?? producto.categoria_id ?? '',
+      subcategoria_id: producto.subcategoria?.id ?? producto.subcategoria_id ?? '',
       precio: producto.precio ?? '',
       precio_anterior: producto.precio_anterior ?? '',
       descripcion_corta: producto.descripcion_corta || '',
@@ -124,6 +159,13 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
       .then((producto) => {
         if (!activo) return
         aplicarProducto(producto)
+        const borrador = cargarBorrador('producto', productoId)
+        if (borrador) {
+          setFormulario(borrador.formulario)
+          setVariantes(borrador.variantes.map((variante, indice) => ({ clave: claveRef.current + indice, ...variante })))
+          claveRef.current += (borrador.variantes?.length || 0)
+          setPestana(borrador.pestana === 'imagenes' ? 'imagenes' : 'datos')
+        }
         setCargando(false)
       })
       .catch((err) => {
@@ -138,7 +180,11 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
 
   const cambiar = (evento) => {
     const { name, value, type, checked } = evento.target
-    setFormulario((actual) => ({ ...actual, [name]: type === 'checkbox' ? checked : value }))
+    setFormulario((actual) => ({
+      ...actual,
+      [name]: type === 'checkbox' ? checked : value,
+      ...(name === 'categoria_id' ? { subcategoria_id: '' } : {}),
+    }))
     if (errores[name]) setErrores((actual) => ({ ...actual, [name]: undefined }))
     setErrorGuardar(null)
   }
@@ -208,6 +254,13 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
     setErrores(nuevos)
     if (Object.keys(nuevos).length > 0) {
       setErrorGuardar('Revisá los campos marcados para poder guardar.')
+      requestAnimationFrame(() => {
+        const primerCampo = Object.keys(nuevos)[0]
+        document.getElementById(`admin-${primerCampo}`)?.focus()
+        if (!document.getElementById(`admin-${primerCampo}`) && nuevos.variantes) {
+          document.querySelector('[aria-label="Talle"]')?.focus()
+        }
+      })
       return
     }
 
@@ -219,6 +272,7 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
       slug,
       sku: formulario.sku.trim(),
       categoria_id: Number(formulario.categoria_id),
+      subcategoria_id: formulario.subcategoria_id ? Number(formulario.subcategoria_id) : null,
       precio,
       precio_anterior: precioAnterior,
       descripcion_corta: formulario.descripcion_corta.trim(),
@@ -231,12 +285,22 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
       const producto = esNuevo ? await crearProductoAdmin(payload) : await actualizarProductoAdmin(productoIdActual, payload)
       aplicarProducto(producto)
       onGuardado(producto, { esNuevo })
+      limpiarBorrador('producto', productoIdActual || 'nuevo')
       if (esNuevo) {
+        for (const [indice, archivo] of imagenesPendientes.entries()) {
+          await subirImagenAdmin(producto.id, {
+            archivo,
+            alt: archivo.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim(),
+            esPrincipal: indice === 0,
+          })
+        }
+        setImagenesPendientes([])
         setProductoIdActual(producto.id)
         setPestana('imagenes')
         setAviso('Producto creado. Ahora subí sus fotos en esta pestaña.')
       } else {
         setAviso('Cambios guardados.')
+        onCerrar()
       }
     } catch (err) {
       setErrorGuardar(mensajeDeError(err, 'No pudimos guardar el producto.'))
@@ -267,6 +331,7 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
         formulario.slug ||
         formulario.sku ||
         formulario.categoria_id ||
+        formulario.subcategoria_id ||
         formulario.precio ||
         formulario.precio_anterior ||
         formulario.descripcion_corta ||
@@ -274,12 +339,65 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
         variantes.some((variante) => variante.talle || variante.color || Number(variante.stock) > 0),
       )
 
+  useEffect(() => {
+    if (!baseSnapshot && productoId) return
+    const pendientes =
+      hayCambios || imagenesPendientes.length > 0
+    if (!pendientes) {
+      borrarCambioPendiente(claveDraft)
+      return
+    }
+    guardarBorrador('producto', productoId || 'nuevo', {
+      formulario,
+      variantes: variantes.map(({ clave: _clave, ...variante }) => variante),
+      pestana,
+    })
+    marcarCambioPendiente(
+      claveDraft,
+      `Producto: ${formulario.nombre || 'nuevo producto'} — cambios sin guardar`,
+      `/admin/productos`,
+    )
+  }, [formulario, variantes, pestana, hayCambios, imagenesPendientes.length, baseSnapshot, productoId, claveDraft])
+
+  useEffect(() => {
+    guardarArchivosBorrador('producto', productoId || 'nuevo', imagenesPendientes)
+  }, [imagenesPendientes, productoId])
+
+  const descartarCambios = () => {
+    if (!window.confirm('¿Descartar los cambios sin guardar de este producto?')) return
+    if (baseSnapshot) {
+      setFormulario(baseSnapshot.formulario)
+      setVariantes(baseSnapshot.variantes.map((variante, indice) => ({
+        clave: claveRef.current++,
+        ...variante,
+      })))
+    } else {
+      setFormulario(FORMULARIO_VACIO)
+      setVariantes([{ clave: claveRef.current++, ...VARIANTE_VACIA }])
+    }
+    setImagenesPendientes([])
+    setPestana('datos')
+    setErrores({})
+    setErrorGuardar(null)
+    limpiarBorrador('producto', productoId || 'nuevo')
+  }
+
+  const cerrarModal = () => {
+    if ((hayCambios || imagenesPendientes.length > 0) && !confirmarCambiosPendientes()) return
+    onCerrar()
+  }
+
   const pie =
     pestana === 'datos' ? (
       <>
-        <button type="button" onClick={onCerrar} className={CLASE_SECUNDARIO}>
+        <button type="button" onClick={cerrarModal} className={CLASE_SECUNDARIO}>
           Cancelar
         </button>
+        {(hayCambios || imagenesPendientes.length > 0) && (
+          <button type="button" onClick={descartarCambios} className={CLASE_SECUNDARIO}>
+            Descartar cambios
+          </button>
+        )}
         <Boton type="submit" form="formulario-producto" variante="oscuro" disabled={guardando || cargando || Boolean(errorCarga) || (productoIdActual ? !hayCambios : false)}>
           {guardando
             ? 'Guardando…'
@@ -294,8 +412,8 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
           <Icono nombre="flecha-izquierda" className="h-3.5 w-3.5" />
           Volver a los datos
         </button>
-        <Boton type="button" variante="oscuro" onClick={onCerrar}>
-          Listo
+        <Boton type="button" variante="oscuro" onClick={cerrarModal}>
+          Cerrar
         </Boton>
       </>
     )
@@ -306,7 +424,7 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
       etiqueta={productoIdActual ? `Producto #${productoIdActual}` : 'Catálogo'}
       subtitulo="Los campos con * son obligatorios. Las fotos se cargan en la pestaña Imágenes."
       ancho="xl"
-      onCerrar={onCerrar}
+      onCerrar={cerrarModal}
       pie={pie}
     >
       {cargando ? (
@@ -336,10 +454,8 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
               type="button"
               role="tab"
               aria-selected={pestana === 'imagenes'}
-              disabled={!productoIdActual}
-              title={!productoIdActual ? 'Creá el producto para poder subir imágenes' : undefined}
               onClick={() => setPestana('imagenes')}
-              className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.16em] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.16em] transition-colors ${
                 pestana === 'imagenes' ? 'border-wine text-wine' : 'border-transparent text-ink/50 hover:text-ink'
               }`}
             >
@@ -384,6 +500,24 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
                           {categoria.nombre}
                         </option>
                       ))}
+                    </select>
+                  </Campo>
+                  <Campo etiqueta="Subcategoría" nombre="subcategoria_id">
+                    <select
+                      id="admin-subcategoria_id"
+                      name="subcategoria_id"
+                      value={formulario.subcategoria_id}
+                      onChange={cambiar}
+                      className="campo mt-2"
+                    >
+                      <option value="">Sin subcategoría</option>
+                      {(categorias.find((categoria) => String(categoria.id) === String(formulario.categoria_id))?.subcategorias || [])
+                        .filter((subcategoria) => subcategoria.activo !== false)
+                        .map((subcategoria) => (
+                          <option key={subcategoria.id} value={subcategoria.id}>
+                            {subcategoria.nombre}
+                          </option>
+                        ))}
                     </select>
                   </Campo>
                   <Campo
@@ -507,19 +641,22 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
                     >
                       <input
                         aria-label="Talle"
+                        id={`admin-variante-talle-${variante.clave}`}
+                        aria-invalid={Boolean(errores.variantes)}
                         value={variante.talle}
                         onChange={(evento) => cambiarVariante(variante.clave, 'talle', evento.target.value)}
                         placeholder="S, M, 85A…"
                         maxLength={20}
-                        className="campo py-2.5"
+                        className={`campo py-2.5 ${errores.variantes ? 'border-wine bg-wine/[0.025]' : ''}`}
                       />
                       <input
                         aria-label="Color"
+                        aria-invalid={Boolean(errores.variantes)}
                         value={variante.color}
                         onChange={(evento) => cambiarVariante(variante.clave, 'color', evento.target.value)}
                         placeholder="Negro, Vino…"
                         maxLength={40}
-                        className="campo py-2.5"
+                        className={`campo py-2.5 ${errores.variantes ? 'border-wine bg-wine/[0.025]' : ''}`}
                       />
                       <input
                         aria-label="Color en hexadecimal"
@@ -531,7 +668,7 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
                       <input
                         aria-label="Stock"
                         type="number"
-                    min="1"
+                        min="0"
                         step="1"
                         inputMode="numeric"
                         value={variante.stock}
@@ -588,14 +725,16 @@ export default function AdminProductoModal({ productoId = null, pestanaInicial =
 
               {errorGuardar && <Aviso tipo="error">{errorGuardar}</Aviso>}
             </form>
-          ) : productoIdActual ? (
+          ) : (
             <AdminImagenes
               productoId={productoIdActual}
               imagenes={imagenes}
               nombreProducto={nombreVisible}
               onRefrescar={recargarImagenes}
+              archivosPendientes={imagenesPendientes}
+              onArchivosPendientes={setImagenesPendientes}
             />
-          ) : null}
+          )}
         </>
       )}
     </Modal>

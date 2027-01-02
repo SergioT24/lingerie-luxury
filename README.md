@@ -10,7 +10,7 @@ Tienda online de lencería con una estética editorial inspirada en tiendas de m
 
 ## Primer inicio
 
-1. En `backend/`, copiá `.env.example` como `.env` y completá `DATABASE_URL` y una `SECRET_KEY` larga y aleatoria. No subas `.env` al repositorio. Para desarrollo local sin correo configurado, agregá `MFA_ENFORCE_ADMINS=false` y `SESSION_COOKIE_SECURE=false` (ver **Seguridad de cuentas**).
+1. En `backend/`, copiá `.env.example` como `.env` y completá `DATABASE_URL` y una `SECRET_KEY` larga y aleatoria. No subas `.env` al repositorio. Para desarrollo local sin correo configurado, agregá `SESSION_COOKIE_SECURE=false` (ver **Seguridad de cuentas**).
 2. Instalá dependencias del backend: `python -m venv venv`, activá el entorno y ejecutá `pip install -r requirements.txt`.
 3. Desde `backend/`, aplicá la base: `flask --app app db upgrade`; para cargar el catálogo de muestra ejecutá `python seed.py`.
 4. En `frontend/`, instalá dependencias con `npm install`. Para la administración persistente, creá `frontend/.env.local` con `VITE_DEMO=false` y `VITE_API_URL=http://localhost:5000`. Usá `localhost` (no `127.0.0.1`) en ambos lados: la sesión es una cookie `SameSite=Lax` y el navegador bloquea cookies entre `localhost` y `127.0.0.1` por considerarlos sitios distintos.
@@ -29,12 +29,12 @@ El modo demo (`VITE_DEMO=true`) permite recorrer la tienda y probar el panel sin
 ## Seguridad de cuentas
 
 - El alta real guarda el usuario en la base de datos y requiere confirmar el correo con un enlace de un solo uso (24 h). El backend guarda el hash del token, nunca el enlace reutilizable.
-- El ingreso requiere email verificado. Con `MFA_ENFORCE_ADMINS=true`, los administradores reciben un código de 6 dígitos por correo después de ingresar usuario y contraseña; deben escribirlo en la página de login antes de entrar al panel. El código vence en 10 minutos y se consume al usarse una sola vez. Para trabajar en local sin SMTP, configurar `MFA_ENFORCE_ADMINS=false`; en producción debe quedar en `true` junto con `SMTP_*`, `PUBLIC_APP_URL` HTTPS y `SESSION_COOKIE_SECURE=true`.
-- Usuarios de ejemplo del seed (solo desarrollo local): `admin@lingerieluxury.com / admin123` (ADMIN), `cliente@demo.com / cliente123` (CLIENTE) y `sofia.fernandez@email.com / sofia123` (CLIENTE). En modo demo (`VITE_DEMO=true`) el login no verifica correo ni pide 2FA; usá los mismos dos primeros usuarios.
+- El ingreso requiere email verificado y se realiza directamente con email y contraseña o con Google. No se solicita un código en cada inicio de sesión.
+- Usuarios de ejemplo del seed (solo desarrollo local): `admin@lingerieluxury.com / admin123` (ADMIN), `cliente@demo.com / cliente123` (CLIENTE) y `sofia.fernandez@email.com / sofia123` (CLIENTE). En modo demo (`VITE_DEMO=true`) el login no verifica correo ni solicita códigos adicionales; usá los mismos usuarios.
 - Las contraseñas se almacenan como hash Werkzeug (scrypt según la versión actual); mínimo 12 caracteres. Nunca se devuelve contraseña ni hash.
 - Sesiones breves en cookie `HttpOnly`, `SameSite=Lax`; `Secure` se activa obligatoriamente en producción. No se persiste JWT en localStorage. Los cambios de contraseña incrementan la versión de sesión para revocar tokens existentes.
 - El login aplica límite de intentos por cuenta/IP y mensajes indistintos. Los endpoints privados se protegen por usuario y rol en el backend; ocultar páginas en el frontend no reemplaza esos controles.
-- La recuperación de contraseña requiere token de un solo uso (30 min), revoca sesiones; no desactiva el 2FA del administrador.
+- La recuperación de contraseña requiere token de un solo uso (30 min) y revoca sesiones existentes.
 - Correo transaccional requiere configurar `SMTP_*`, `PUBLIC_APP_URL` y el dominio de remitente. Sin SMTP, el alta no se completa (no se muestra un éxito ficticio).
 
 Antes de producción, revisá también permisos de PostgreSQL, backups cifrados y probados, HTTPS, firewall, rotación de secretos, SPF/DKIM/DMARC, alertas, políticas de retención/privacidad y rate limiting compartido (Redis/API gateway) si hay varias instancias. El límite incluido en DB es básico; necesita limpieza/retención y protección perimetral en un despliegue real.

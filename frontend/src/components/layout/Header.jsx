@@ -147,14 +147,29 @@ export function Header() {
                   <div className="animar-arriba absolute left-1/2 top-full z-50 w-[620px] -translate-x-1/2 border border-ink/10 bg-cream p-8 shadow-[0_24px_60px_rgba(28,25,23,0.16)]">
                     <div className="grid grid-cols-2 gap-x-10 gap-y-5">
                       {categorias.map((categoria) => (
-                        <Link key={categoria.id} to={`/coleccion/${categoria.slug}`} className="group block">
-                          <span className="font-display text-2xl font-medium leading-none text-ink transition-colors group-hover:text-wine">
-                            {categoria.nombre}
-                          </span>
-                          <span className="mt-1.5 line-clamp-2 block text-xs font-light leading-relaxed text-ink/55">
-                            {categoria.descripcion}
-                          </span>
-                        </Link>
+                        <div key={categoria.id}>
+                          <Link to={`/coleccion/${categoria.slug}`} className="group block">
+                            <span className="font-display text-2xl font-medium leading-none text-ink transition-colors group-hover:text-wine">
+                              {categoria.nombre}
+                            </span>
+                            <span className="mt-1.5 line-clamp-2 block text-xs font-light leading-relaxed text-ink/55">
+                              {categoria.descripcion}
+                            </span>
+                          </Link>
+                          {categoria.subcategorias?.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                              {categoria.subcategorias.map((subcategoria) => (
+                                <Link
+                                  key={subcategoria.id}
+                                  to={`/coleccion/${categoria.slug}?subcategoria=${subcategoria.slug}`}
+                                  className="text-[11px] font-light text-ink/55 hover:text-wine"
+                                >
+                                  {subcategoria.nombre}
+                                </Link>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       ))}
                     </div>
                     <div className="mt-7 flex items-center justify-between border-t border-ink/10 pt-5">
@@ -217,6 +232,24 @@ export function Header() {
                     <Link to={`/coleccion/${categoria.slug}`} className="font-display text-[26px] font-medium leading-none">
                       {categoria.nombre}
                     </Link>
+                    {categoria.subcategorias?.length > 0 && (
+                      <details className="mt-2">
+                        <summary className="cursor-pointer text-[10px] font-medium uppercase tracking-[0.14em] text-ink/50">
+                          Ver subcategorías
+                        </summary>
+                        <div className="mt-2 space-y-2 border-l border-ink/10 pl-3">
+                          {categoria.subcategorias.map((subcategoria) => (
+                            <Link
+                              key={subcategoria.id}
+                              to={`/coleccion/${categoria.slug}?subcategoria=${subcategoria.slug}`}
+                              className="block text-sm font-light text-ink/70 hover:text-wine"
+                            >
+                              {subcategoria.nombre}
+                            </Link>
+                          ))}
+                        </div>
+                      </details>
+                    )}
                   </li>
                 ))}
               </ul>

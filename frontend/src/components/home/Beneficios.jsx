@@ -9,7 +9,7 @@ const ITEMS = [
 /** Franja de beneficios debajo del hero. */
 export function Beneficios() {
   return (
-    <section className="border-y border-ink/8 bg-shell">
+    <section className="border-y border-ink/8 bg-white">
       <div className="contenedor grid grid-cols-1 gap-5 py-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
         {ITEMS.map((item) => (
           <div key={item.titulo} className="flex items-center gap-4">

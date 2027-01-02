@@ -3,7 +3,7 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy import or_
 from sqlalchemy.orm import selectinload
 
-from models import Banner, Categoria, Producto
+from models import Banner, Categoria, Subcategoria, Producto
 from utils.serializers import serializar_banner, serializar_categoria, serializar_producto
 
 public_bp = Blueprint('public', __name__, url_prefix='/api')
@@ -29,11 +29,21 @@ def listar_productos():
         selectinload(Producto.imagenes),
         selectinload(Producto.variantes),
         selectinload(Producto.categoria),
+        selectinload(Producto.subcategoria),
+        selectinload(Producto.subcategoria),
     ).filter(Producto.activo.is_(True))
 
     categoria_slug = (request.args.get('categoria') or '').strip()
     if categoria_slug and categoria_slug != 'todo':
         consulta = consulta.join(Categoria).filter(Categoria.slug == categoria_slug)
+
+    subcategoria_slug = (request.args.get('subcategoria') or '').strip()
+    if subcategoria_slug and subcategoria_slug != 'todo':
+        consulta = consulta.join(Subcategoria, Producto.subcategoria_id == Subcategoria.id).filter(
+            Subcategoria.slug == subcategoria_slug,
+            Subcategoria.activo.is_(True),
+            Subcategoria.categoria_id == Categoria.id,
+        )
 
     if (request.args.get('promos') or request.args.get('outlet') or '').strip().lower() in _VERDADEROS:
         consulta = consulta.filter(Producto.precio_anterior.isnot(None), Producto.precio_anterior > Producto.precio)

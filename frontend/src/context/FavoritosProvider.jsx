@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FavoritosContext } from './favoritosContexto'
+import { useAuth } from './authContexto'
 
-const CLAVE_FAVORITOS = 'll_favoritos'
+const CLAVE_FAVORITOS_INVITADA = 'll_favoritos'
+
+function claveFavoritos(email) {
+  return email ? `ll_favoritos:${email.toLowerCase()}` : CLAVE_FAVORITOS_INVITADA
+}
 
 function leerFavoritosGuardados() {
   try {
@@ -28,11 +33,28 @@ function resumenProducto(producto) {
 }
 
 export function FavoritosProvider({ children }) {
-  const [favoritos, setFavoritos] = useState(leerFavoritosGuardados)
+  const { usuario } = useAuth()
+  const [favoritos, setFavoritos] = useState(() => leerFavoritosGuardados())
 
   useEffect(() => {
-    localStorage.setItem(CLAVE_FAVORITOS, JSON.stringify(favoritos))
-  }, [favoritos])
+    try {
+      const clave = claveFavoritos(usuario?.email)
+      const guardado = JSON.parse(localStorage.getItem(clave))
+      if (usuario?.email) {
+        if (Array.isArray(guardado)) setFavoritos(guardado)
+        else setFavoritos(leerFavoritosGuardados())
+      } else {
+        setFavoritos(Array.isArray(guardado) ? guardado : [])
+      }
+    } catch {
+      setFavoritos([])
+    }
+  }, [usuario?.email])
+
+  useEffect(() => {
+    localStorage.setItem(claveFavoritos(usuario?.email), JSON.stringify(favoritos))
+  }, [favoritos, usuario?.email])
+
 
   const esFavorito = useCallback((id) => favoritos.some((p) => p.id === id), [favoritos])
 

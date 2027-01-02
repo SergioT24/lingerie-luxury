@@ -53,11 +53,6 @@ def create_app(configuracion=None):
             raise RuntimeError('Producción requiere SMTP y PUBLIC_APP_URL con HTTPS para verificar cuentas.')
         if app.config.get('JWT_EXPIRACION_MINUTOS', 60) > 60:
             raise RuntimeError('JWT_EXPIRACION_MINUTOS no puede superar 60 minutos.')
-        try:
-            from cryptography.fernet import Fernet
-            Fernet(app.config.get('FERNET_KEY', '').encode('ascii'))
-        except Exception as exc:
-            raise RuntimeError('Producción requiere una FERNET_KEY válida para cifrar los secretos MFA.') from exc
 
     # Los JSON salen con acentos reales (Categoría, Corpiño) en lugar de \u00ed.
     app.json.ensure_ascii = False

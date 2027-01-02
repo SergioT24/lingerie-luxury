@@ -1,7 +1,9 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../../context/authContexto'
 import { MODO_DEMO } from '../../api/catalogo'
 import { Icono } from '../../components/ui/Icono'
+import { confirmarCambiosPendientes, obtenerCambiosPendientes } from '../../utils/adminDrafts'
 
 const NAVEGACION = [
   { a: '/admin', nombre: 'Resumen', icono: 'panel', fin: true },
@@ -21,11 +23,16 @@ function iniciales(nombre = '') {
     .join('')
 }
 
-function ItemNav({ item }) {
+function ItemNav({ item, onNavegar }) {
   return (
     <NavLink
       to={item.a}
       end={item.fin}
+      onClick={(evento) => {
+        if (!onNavegar?.()) {
+          evento.preventDefault()
+        }
+      }}
       className={({ isActive }) =>
         `flex items-center gap-3 px-4 py-3 text-[11px] font-medium uppercase tracking-[0.18em] transition-colors ${
           isActive ? 'bg-wine text-cream' : 'text-cream/65 hover:bg-cream/5 hover:text-cream'
@@ -42,8 +49,26 @@ function ItemNav({ item }) {
 export default function AdminLayout() {
   const { usuario, cerrarSesion } = useAuth()
   const navigate = useNavigate()
+  const [pendienteRuta, setPendienteRuta] = useState(null)
+
+  useEffect(() => {
+    setPendienteRuta(window.sessionStorage.getItem('ll_admin_pending_route'))
+  }, [])
+
+  const confirmarSalida = (rutaDestino = null) => {
+    if (!confirmarCambiosPendientes(rutaDestino)) return false
+    if (rutaDestino) {
+      const cambios = obtenerCambiosPendientes()
+      if (cambios.length > 0) {
+        window.sessionStorage.setItem('ll_admin_pending_route', rutaDestino)
+        setPendienteRuta(rutaDestino)
+      }
+    }
+    return true
+  }
 
   const salir = async () => {
+    if (!confirmarSalida()) return
     await cerrarSesion()
     navigate('/')
   }
@@ -61,7 +86,7 @@ export default function AdminLayout() {
 
         <nav className="flex-1 space-y-1 px-3 py-6" aria-label="Navegación del panel">
           {NAVEGACION.map((item) => (
-            <ItemNav key={item.a} item={item} />
+            <ItemNav key={item.a} item={item} onNavegar={() => confirmarSalida(item.a)} />
           ))}
         </nav>
 
@@ -79,6 +104,9 @@ export default function AdminLayout() {
           <div className="mt-5 space-y-1">
             <Link
               to="/"
+              onClick={(evento) => {
+                if (!confirmarSalida('/')) evento.preventDefault()
+              }}
               className="flex items-center gap-3 px-2 py-2 text-[11px] font-medium uppercase tracking-[0.16em] text-cream/65 transition-colors hover:text-cream"
             >
               <Icono nombre="ojo" className="h-4 w-4" />
@@ -105,7 +133,14 @@ export default function AdminLayout() {
               <span className="etiqueta mt-1 block text-gold">Panel</span>
             </Link>
             <div className="flex items-center gap-1">
-              <Link to="/" aria-label="Ver tienda" className="flex h-10 w-10 items-center justify-center rounded-full text-cream/70 transition-colors hover:bg-cream/10 hover:text-cream">
+              <Link
+                to="/"
+                onClick={(evento) => {
+                  if (!confirmarSalida('/')) evento.preventDefault()
+                }}
+                aria-label="Ver tienda"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-cream/70 transition-colors hover:bg-cream/10 hover:text-cream"
+              >
                 <Icono nombre="ojo" className="h-5 w-5" />
               </Link>
               <button
@@ -120,7 +155,7 @@ export default function AdminLayout() {
           </div>
           <nav className="sin-scrollbar flex gap-1 overflow-x-auto px-3 pb-3" aria-label="Navegación del panel">
             {NAVEGACION.map((item) => (
-              <ItemNav key={item.a} item={item} />
+              <ItemNav key={item.a} item={item} onNavegar={() => confirmarSalida(item.a)} />
             ))}
           </nav>
         </header>
@@ -133,6 +168,9 @@ export default function AdminLayout() {
           </div>
           <Link
             to="/"
+            onClick={(evento) => {
+              if (!confirmarSalida('/')) evento.preventDefault()
+            }}
             className="inline-flex items-center gap-2 border border-ink/20 px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.16em] text-ink transition-colors hover:border-wine hover:text-wine"
           >
             <Icono nombre="ojo" className="h-4 w-4" />
@@ -140,12 +178,26 @@ export default function AdminLayout() {
           </Link>
         </div>
 
+        {pendienteRuta && (
+          <button
+            type="button"
+            onClick={() => {
+              navigate(pendienteRuta)
+              window.sessionStorage.removeItem('ll_admin_pending_route')
+              setPendienteRuta(null)
+            }}
+            className="border-b border-wine/20 bg-wine/5 px-5 py-3 text-left text-xs font-medium text-wine sm:px-8"
+          >
+            Volver a los cambios pendientes en esta sección
+          </button>
+        )}
+
         {MODO_DEMO && (
           <div className="flex items-start gap-2.5 border-b border-gold/35 bg-blush/60 px-5 py-3 text-xs font-light leading-relaxed text-ink/70 sm:px-8">
             <Icono nombre="info" className="mt-0.5 h-4 w-4 shrink-0 text-wine" />
             <span>
               <strong className="font-normal text-ink">Modo demo:</strong> los cambios del catálogo se guardan solo en la memoria del navegador y se
-              pierden al recargar. No uses este modo para cuentas reales, correo, 2FA ni datos sensibles.
+              pierden al recargar. No uses este modo para cuentas reales, correo ni datos sensibles.
             </span>
           </div>
         )}

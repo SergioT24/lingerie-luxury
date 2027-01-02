@@ -1,6 +1,7 @@
 """Panel de administración. Todas las rutas exigen sesión con rol ADMIN."""
 import re
 import unicodedata
+from uuid import uuid4
 
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy.exc import IntegrityError
@@ -11,6 +12,7 @@ from models import (
     ESTADOS_PEDIDO,
     Banner,
     Categoria,
+    Subcategoria,
     Pedido,
     Producto,
     ProductoImagen,
@@ -75,6 +77,31 @@ def _serializar_categoria_admin(categoria):
         'activo': bool(categoria.activo),
         'productos': Producto.query.filter_by(categoria_id=categoria.id).count(),
         'productos_activos': Producto.query.filter_by(categoria_id=categoria.id, activo=True).count(),
+        'subcategorias': [
+            {
+                'id': subcategoria.id,
+                'nombre': subcategoria.nombre,
+                'slug': subcategoria.slug,
+                'descripcion': subcategoria.descripcion or '',
+                'activo': bool(subcategoria.activo),
+                'orden': subcategoria.orden,
+                'productos': Producto.query.filter_by(subcategoria_id=subcategoria.id).count(),
+            }
+            for subcategoria in categoria.subcategorias
+        ],
+    }
+
+
+def _serializar_subcategoria(subcategoria):
+    return {
+        'id': subcategoria.id,
+        'categoria_id': subcategoria.categoria_id,
+        'nombre': subcategoria.nombre,
+        'slug': subcategoria.slug,
+        'descripcion': subcategoria.descripcion or '',
+        'activo': bool(subcategoria.activo),
+        'orden': subcategoria.orden,
+        'productos': Producto.query.filter_by(subcategoria_id=subcategoria.id).count(),
     }
 
 
@@ -173,6 +200,93 @@ def eliminar_categoria_admin(_usuario, categoria_id):
     db.session.delete(categoria)
     db.session.commit()
     return jsonify({'mensaje': 'Categoría eliminada.'})
+
+
+@admin_bp.post('/categorias/<int:categoria_id>/subcategorias')
+@admin_required
+def crear_subcategoria_admin(_usuario, categoria_id):
+    categoria = db.session.get(Categoria, categoria_id)
+    if not categoria:
+        return jsonify({'error': 'No encontramos esa categoría.'}), 404
+    datos = request.get_json(silent=True) or {}
+    nombre = texto(datos.get('nombre'), maximo=80)
+    if not nombre:
+        return jsonify({'error': 'Ingresá el nombre de la subcategoría.'}), 400
+    slug = _slug(texto(datos.get('slug'), maximo=90) or nombre)
+    if not slug:
+        return jsonify({'error': 'La subcategoría no permite generar una dirección válida.'}), 400
+    repetida = Subcategoria.query.filter_by(categoria_id=categoria.id, slug=slug).first()
+    if repetida:
+        return jsonify({'error': 'Ya existe una subcategoría con esa dirección en esta categoría.'}), 409
+    subcategoria = Subcategoria(
+        categoria_id=categoria.id,
+        nombre=nombre,
+        slug=slug,
+        descripcion=texto(datos.get('descripcion'), maximo=500) or None,
+        activo=datos.get('activo') is not False,
+        orden=max(0, int(datos.get('orden') or 0)),
+    )
+    db.session.add(subcategoria)
+    db.session.commit()
+    return jsonify({'mensaje': 'Subcategoría creada.', 'subcategoria': _serializar_subcategoria(subcategoria)}), 201
+
+
+@admin_bp.patch('/subcategorias/<int:subcategoria_id>')
+@admin_required
+def actualizar_subcategoria_admin(_usuario, subcategoria_id):
+    subcategoria = db.session.get(Subcategoria, subcategoria_id)
+    if not subcategoria:
+        return jsonify({'error': 'No encontramos esa subcategoría.'}), 404
+    datos = request.get_json(silent=True) or {}
+    if 'nombre' in datos:
+        nombre = texto(datos.get('nombre'), maximo=80)
+        if not nombre:
+            return jsonify({'error': 'El nombre no puede quedar vacío.'}), 400
+        subcategoria.nombre = nombre
+    if 'slug' in datos:
+        slug = _slug(texto(datos.get('slug'), maximo=90))
+        if not slug:
+            return jsonify({'error': 'La dirección no puede quedar vacía.'}), 400
+        repetida = Subcategoria.query.filter(
+            Subcategoria.id != subcategoria.id,
+            Subcategoria.categoria_id == subcategoria.categoria_id,
+            Subcategoria.slug == slug,
+        ).first()
+        if repetida:
+            return jsonify({'error': 'Ya existe una subcategoría con esa dirección en esta categoría.'}), 409
+        subcategoria.slug = slug
+    if 'descripcion' in datos:
+        subcategoria.descripcion = texto(datos.get('descripcion'), maximo=500) or None
+    if 'activo' in datos:
+        subcategoria.activo = bool(datos.get('activo'))
+    if 'orden' in datos:
+        try:
+            subcategoria.orden = max(0, int(datos.get('orden')))
+        except (TypeError, ValueError):
+            return jsonify({'error': 'El orden debe ser un número.'}), 400
+    db.session.commit()
+    return jsonify({'mensaje': 'Subcategoría actualizada.', 'subcategoria': _serializar_subcategoria(subcategoria)})
+
+
+@admin_bp.delete('/subcategorias/<int:subcategoria_id>')
+@admin_required
+def eliminar_subcategoria_admin(_usuario, subcategoria_id):
+    subcategoria = db.session.get(Subcategoria, subcategoria_id)
+    if not subcategoria:
+        return jsonify({'error': 'No encontramos esa subcategoría.'}), 404
+    cantidad = Producto.query.filter_by(subcategoria_id=subcategoria.id).count()
+    if cantidad:
+        subcategoria.activo = False
+        for producto in Producto.query.filter_by(subcategoria_id=subcategoria.id).all():
+            producto.subcategoria_id = None
+        db.session.commit()
+        return jsonify({
+            'mensaje': 'Subcategoría desactivada y quitada de los productos.',
+            'productos_actualizados': cantidad,
+        })
+    db.session.delete(subcategoria)
+    db.session.commit()
+    return jsonify({'mensaje': 'Subcategoría eliminada.'})
 
 
 # ---------------------------------------------------------------------------
@@ -331,6 +445,8 @@ def listar_productos(_usuario):
             selectinload(Producto.imagenes),
             selectinload(Producto.variantes),
             selectinload(Producto.categoria),
+            selectinload(Producto.subcategoria),
+            selectinload(Producto.subcategoria),
         )
         .order_by(Producto.id.asc())
         .all()
@@ -368,6 +484,7 @@ def crear_producto(_usuario):
         slug=limpio['slug'],
         sku=limpio['sku'],
         categoria_id=limpio['categoria_id'],
+        subcategoria_id=limpio['subcategoria_id'],
         precio=limpio['precio'],
         precio_anterior=limpio['precio_anterior'],
         descripcion_corta=limpio['descripcion_corta'],
@@ -389,6 +506,113 @@ def crear_producto(_usuario):
     return jsonify({'producto': serializar_producto(producto)}), 201
 
 
+@admin_bp.post('/productos/carga-masiva')
+@admin_required
+def carga_masiva_productos(_usuario):
+    datos_crudos = request.form.get('productos')
+    if not datos_crudos:
+        return jsonify({'error': 'No llegaron datos de los productos.'}), 400
+    import json
+    try:
+        productos_carga = json.loads(datos_crudos)
+    except json.JSONDecodeError:
+        return jsonify({'error': 'Los datos de carga rápida tienen un formato inválido.'}), 400
+    if not isinstance(productos_carga, list) or not productos_carga:
+        return jsonify({'error': 'Seleccioná al menos una imagen.'}), 400
+
+    archivos = request.files.getlist('imagenes')
+    if len(archivos) != len(productos_carga):
+        return jsonify({'error': 'Cada producto debe tener una imagen.'}), 400
+
+    try:
+        categoria_id = a_entero(request.form.get('categoria_id'), minimo=1)
+    except ValueError:
+        return jsonify({'error': 'Elegí una categoría válida.'}), 400
+    categoria = db.session.get(Categoria, categoria_id)
+    if categoria is None:
+        return jsonify({'error': 'Elegí una categoría válida.'}), 400
+
+    subcategoria_id_crudo = request.form.get('subcategoria_id')
+    subcategoria = None
+    if subcategoria_id_crudo:
+        try:
+            subcategoria_id = a_entero(subcategoria_id_crudo, minimo=1)
+        except ValueError:
+            return jsonify({'error': 'Elegí una subcategoría válida.'}), 400
+        subcategoria = db.session.get(Subcategoria, subcategoria_id)
+        if subcategoria is None or subcategoria.categoria_id != categoria.id:
+            return jsonify({'error': 'La subcategoría no pertenece a la categoría seleccionada.'}), 400
+
+    creados = []
+    rutas_guardadas = []
+    try:
+        for indice, (fila, archivo) in enumerate(zip(productos_carga, archivos)):
+            if not isinstance(fila, dict):
+                raise ValueError('Formato inválido en una fila.')
+            nombre = texto(fila.get('nombre'), maximo=140)
+            if not nombre:
+                raise ValueError(f'Ingresá el nombre del producto #{indice + 1}.')
+            precio = a_entero(fila.get('precio'), minimo=1, maximo=100_000_000)
+            stock = a_entero(fila.get('stock'), minimo=0, maximo=1_000_000)
+            descripcion = str(fila.get('descripcion') or '').strip()[:5000]
+            talle = texto(fila.get('talle') or 'Único', maximo=20) or 'Único'
+            color = texto(fila.get('color') or 'Sin especificar', maximo=40) or 'Sin especificar'
+            sku = texto(fila.get('sku'), maximo=40) or f'LL-{uuid4().hex[:8].upper()}'
+
+            base_slug = _slug(texto(fila.get('slug'), maximo=160) or nombre) or f'producto-{uuid4().hex[:8]}'
+            slug = base_slug
+            sufijo = 2
+            while Producto.query.filter_by(slug=slug).first():
+                slug = f'{base_slug}-{sufijo}'
+                sufijo += 1
+            if Producto.query.filter_by(sku=sku).first():
+                sku = f'LL-{uuid4().hex[:8].upper()}'
+
+            producto = Producto(
+                nombre=nombre,
+                slug=slug,
+                sku=sku,
+                categoria_id=categoria.id,
+                subcategoria_id=subcategoria.id if subcategoria else None,
+                precio=precio,
+                descripcion=descripcion or None,
+                descripcion_corta=descripcion[:255] or None,
+                destacado=False,
+                nuevo=True,
+                activo=fila.get('activo') is not False,
+            )
+            producto.variantes.append(Variante(talle=talle, color=color, color_hex='#1c1917', stock=stock))
+            db.session.add(producto)
+            db.session.flush()
+
+            ruta = guardar_imagen_producto(archivo, producto.slug)
+            rutas_guardadas.append(ruta)
+            producto.imagenes.append(ProductoImagen(
+                archivo=ruta,
+                alt_texto=descripcion or nombre,
+                orden=1,
+                es_principal=True,
+            ))
+            db.session.flush()
+            creados.append(serializar_producto(producto))
+
+        db.session.commit()
+        return jsonify({
+            'mensaje': f'{len(creados)} producto(s) creado(s).',
+            'productos': creados,
+        }), 201
+    except (ValueError, ErrorImagen) as exc:
+        db.session.rollback()
+        for ruta in rutas_guardadas:
+            eliminar_archivo_media(ruta)
+        return jsonify({'error': str(exc)}), 400
+    except IntegrityError:
+        db.session.rollback()
+        for ruta in rutas_guardadas:
+            eliminar_archivo_media(ruta)
+        return jsonify({'error': 'Ya existe un slug o SKU. Revisá los datos.'}), 409
+
+
 @admin_bp.put('/productos/<int:producto_id>')
 @admin_required
 def actualizar_producto(_usuario, producto_id):
@@ -405,6 +629,7 @@ def actualizar_producto(_usuario, producto_id):
         producto.slug = limpio['slug']
         producto.sku = limpio['sku']
         producto.categoria_id = limpio['categoria_id']
+        producto.subcategoria_id = limpio['subcategoria_id']
         producto.precio = limpio['precio']
         producto.precio_anterior = limpio['precio_anterior']
         producto.descripcion_corta = limpio['descripcion_corta']

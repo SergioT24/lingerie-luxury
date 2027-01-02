@@ -10,6 +10,7 @@ import { resolverImagen } from '../../utils/imagenes'
 import { Boton } from '../../components/ui/Boton'
 import { EstadoVacio } from '../../components/ui/EstadoVacio'
 import { Icono } from '../../components/ui/Icono'
+import { enlaceWhatsappUniversal } from '../../data/contacto'
 
 const DATOS_INICIALES = {
   nombre: '',
@@ -69,6 +70,7 @@ export default function Checkout() {
   const [errorGeneral, setErrorGeneral] = useState(null)
   const [pedido, setPedido] = useState(null)
   const [resumen, setResumen] = useState(null)
+  const [notificaciones, setNotificaciones] = useState(null)
 
   const envio = subtotal >= INFO_ENVIO.montoEnvioGratis ? 0 : INFO_ENVIO.costoEnvio
   const total = subtotal + envio
@@ -109,6 +111,7 @@ export default function Checkout() {
         notas: formulario.notas.trim(),
       })
       setResumen({ total, envio, subtotal, cantidad: items.reduce((t, i) => t + i.cantidad, 0), email: formulario.email.trim() })
+      setNotificaciones(respuesta.notificaciones || null)
       setPedido(respuesta.pedido)
       vaciarCarrito()
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -121,6 +124,24 @@ export default function Checkout() {
 
   // Pedido confirmado
   if (pedido) {
+    const mensajePedido = [
+      'Hola Lingerie Luxury, confirmo mi pedido.',
+      `Pedido: ${pedido.numero}`,
+      `Cliente: ${pedido.nombre}`,
+      `Teléfono: ${pedido.telefono}`,
+      `Entrega: ${pedido.direccion}, ${pedido.ciudad}, ${pedido.provincia} (${pedido.codigo_postal})`,
+      '',
+      'Productos:',
+      ...(pedido.items || []).map((item) =>
+        `- ${item.nombre_producto} · ${item.talle} / ${item.color} · ${item.cantidad} u. · $ ${item.subtotal}`,
+      ),
+      '',
+      `Subtotal: $ ${pedido.subtotal}`,
+      `Envío: ${pedido.envio === 0 ? 'Gratis' : `$ ${pedido.envio}`}`,
+      `Total: $ ${pedido.total}`,
+      pedido.notas ? `Notas: ${pedido.notas}` : '',
+    ].filter((linea) => linea !== null).join('\n')
+
     return (
       <div className="contenedor max-w-2xl py-16 text-center sm:py-24">
         <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-wine text-cream">
@@ -129,8 +150,12 @@ export default function Checkout() {
         <p className="etiqueta mt-7 text-wine">Pedido confirmado</p>
         <h1 className="titulo-seccion mt-3 text-[38px] sm:text-5xl">¡Gracias por tu compra!</h1>
         <p className="mx-auto mt-4 max-w-md text-sm font-light leading-relaxed text-ink/65">
-          Registramos tu pedido <strong className="font-medium text-ink">{pedido.numero}</strong>. Te enviamos el detalle y los próximos pasos a{' '}
-          <strong className="font-medium text-ink">{resumen?.email}</strong>.
+          Registramos tu pedido <strong className="font-medium text-ink">{pedido.numero}</strong>.
+          {notificaciones?.email ? (
+            <> Te enviamos el detalle y los próximos pasos a <strong className="font-medium text-ink">{resumen?.email}</strong>.</>
+          ) : (
+            <> Podés consultar el estado desde <strong className="font-medium text-ink">tu cuenta</strong>.</>
+          )}
         </p>
 
         {resumen && (
@@ -152,6 +177,15 @@ export default function Checkout() {
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Boton a="/coleccion">Seguir comprando</Boton>
+          <a
+            href={enlaceWhatsappUniversal(mensajePedido)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 border border-[#25D366] bg-[#25D366] px-6 py-3 text-xs font-medium uppercase tracking-[0.18em] text-white transition-colors hover:border-[#1fbe5c] hover:bg-[#1fbe5c]"
+          >
+            <Icono nombre="whatsapp" className="h-4 w-4" />
+            Enviar pedido por WhatsApp
+          </a>
           <Boton a="/cuenta" variante="contorno">
             Ver mis pedidos
           </Boton>

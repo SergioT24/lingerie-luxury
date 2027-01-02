@@ -25,12 +25,14 @@ class Config:
     # --- Seguridad ---
     # En producción SIEMPRE definí SECRET_KEY en el .env (texto largo y aleatorio).
     SECRET_KEY = os.getenv('SECRET_KEY') or 'dev-cambiar-esta-clave-en-produccion'
-    JWT_EXPIRACION_MINUTOS = int(os.getenv('JWT_EXPIRACION_MINUTOS', '30'))
+    JWT_EXPIRACION_MINUTOS = int(
+        os.getenv('JWT_EXPIRACION_MINUTOS') or str(int(os.getenv('JWT_EXPIRACION_HORAS', '24')) * 60)
+    )
     JWT_ISSUER = os.getenv('JWT_ISSUER', 'lingerie-luxury')
     JWT_AUDIENCE = os.getenv('JWT_AUDIENCE', 'lingerie-luxury-web')
     APP_ENV = os.getenv('APP_ENV', 'development').strip().lower()
     PUBLIC_APP_URL = os.getenv('PUBLIC_APP_URL', 'http://localhost:5173').rstrip('/')
-    MFA_ENFORCE_ADMINS = os.getenv('MFA_ENFORCE_ADMINS', 'true').strip().lower() in ('1', 'true', 'yes', 'si')
+    MFA_ENFORCE_ADMINS = os.getenv('MFA_ENFORCE_ADMINS', 'false').strip().lower() in ('1', 'true', 'yes', 'si')
     AUTH_RATE_LIMIT = int(os.getenv('AUTH_RATE_LIMIT', '8'))
     AUTH_RATE_WINDOW_SECONDS = int(os.getenv('AUTH_RATE_WINDOW_SECONDS', '900'))
     SMTP_HOST = os.getenv('SMTP_HOST', '')
@@ -39,6 +41,14 @@ class Config:
     SMTP_PASSWORD = os.getenv('SMTP_PASSWORD', '')
     SMTP_FROM_EMAIL = os.getenv('SMTP_FROM_EMAIL', '')
     SMTP_USE_TLS = os.getenv('SMTP_USE_TLS', 'true').strip().lower() in ('1', 'true', 'yes', 'si')
+    WHATSAPP_PROVIDER = os.getenv('WHATSAPP_PROVIDER', '').strip().lower()
+    WHATSAPP_DESTINO = os.getenv('WHATSAPP_DESTINO', '5491150157955').strip()
+    WHATSAPP_PHONE_NUMBER_ID = os.getenv('WHATSAPP_PHONE_NUMBER_ID', '').strip()
+    WHATSAPP_ACCESS_TOKEN = os.getenv('WHATSAPP_ACCESS_TOKEN', '')
+    WHATSAPP_API_VERSION = os.getenv('WHATSAPP_API_VERSION', 'v22.0').strip()
+    TWILIO_ACCOUNT_SID = os.getenv('TWILIO_ACCOUNT_SID', '')
+    TWILIO_AUTH_TOKEN = os.getenv('TWILIO_AUTH_TOKEN', '')
+    TWILIO_WHATSAPP_FROM = os.getenv('TWILIO_WHATSAPP_FROM', '').strip()
     TOTP_ISSUER = os.getenv('TOTP_ISSUER', 'Lingerie Luxury')
     GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '541953160395-r4p63qmat0sku0utm2pp1ppjnohu83f5.apps.googleusercontent.com')
     GOOGLE_ADMIN_EMAILS = _lista(os.getenv('GOOGLE_ADMIN_EMAILS', 'tojosergiodaniel@gmail.com'))

@@ -18,6 +18,7 @@ export async function crearPedidoApi(payload) {
         estado: 'PENDIENTE',
         ...payload,
       },
+      notificaciones: { email: false, whatsapp: false },
     }
   }
   const { data } = await client.post('/api/pedidos', payload)

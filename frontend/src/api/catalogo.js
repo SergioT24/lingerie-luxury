@@ -27,6 +27,7 @@ function construirCategoriasDemo() {
       descripcion: c.descripcion,
       imagen: urlPublica(c.imagen),
       orden: c.orden,
+      subcategorias: (c.subcategorias || []).filter((subcategoria) => subcategoria.activo !== false),
     }))
 }
 
@@ -79,6 +80,10 @@ function construirProductosDemo(categorias) {
       sku: p.sku,
       categoria: categoria ? { id: categoria.id, nombre: categoria.nombre, slug: categoria.slug } : null,
       categoria_id: categoria?.id ?? p.categoria_id ?? null,
+      subcategoria: p.subcategoria_id
+        ? (categoria?.subcategorias || []).find((subcategoria) => subcategoria.id === p.subcategoria_id) || null
+        : null,
+      subcategoria_id: p.subcategoria_id ?? null,
       precio: p.precio,
       precio_anterior: p.precio_anterior ?? null,
       en_oferta: Boolean(p.precio_anterior && p.precio_anterior > p.precio),
@@ -164,10 +169,13 @@ export async function fetchProductos(filtros = {}) {
     await esperar()
     const categorias = await fetchCategorias()
     let productos = construirProductosDemo(categorias).filter((p) => p.activo)
-    const { categoria, promos, nuevo, destacado, q } = filtros
+    const { categoria, subcategoria, promos, nuevo, destacado, q } = filtros
 
     if (categoria && categoria !== 'todo') {
       productos = productos.filter((p) => p.categoria?.slug === categoria)
+    }
+    if (subcategoria && subcategoria !== 'todo') {
+      productos = productos.filter((p) => p.subcategoria?.slug === subcategoria)
     }
     if (promos) productos = productos.filter((p) => p.en_oferta)
     if (nuevo) productos = productos.filter((p) => p.nuevo)
@@ -185,6 +193,7 @@ export async function fetchProductos(filtros = {}) {
 
   const params = {}
   if (filtros.categoria && filtros.categoria !== 'todo') params.categoria = filtros.categoria
+  if (filtros.subcategoria && filtros.subcategoria !== 'todo') params.subcategoria = filtros.subcategoria
   if (filtros.promos) params.promos = 'true'
   if (filtros.nuevo) params.nuevo = 'true'
   if (filtros.destacado) params.destacado = 'true'

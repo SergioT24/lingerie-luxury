@@ -1,4 +1,5 @@
 """Panel de administración: permisos, productos, imágenes (subida/orden/principal/borrado) y pedidos."""
+import json
 from io import BytesIO
 from pathlib import Path
 
@@ -159,6 +160,13 @@ def test_listado_y_detalle_admin(client, admin_headers):
     assert fila['categoria'] == 'Conjuntos'
     assert fila['imagen_principal'].startswith('/media/')
     assert fila['stock_total'] == sum(v['stock'] for v in _detalle_publico(client, 'conjunto-encaje-noir')['variantes'])
+    assert isinstance(fila['colores_sin_stock'], list)
+    assert all(set(color) == {'nombre', 'hex'} for color in fila['colores_sin_stock'])
+    publicas = _detalle_publico(client, 'conjunto-encaje-noir')['variantes']
+    colores_esperados = {
+        variante['color'] for variante in publicas if int(variante['stock']) <= 0
+    }
+    assert {color['nombre'] for color in fila['colores_sin_stock']} == colores_esperados
 
     detalle = client.get(f"/api/admin/productos/{fila['id']}", headers=admin_headers)
     assert detalle.status_code == 200
@@ -174,6 +182,74 @@ def test_listado_y_detalle_admin(client, admin_headers):
 
 def _detalle_publico(client, slug):
     return client.get(f'/api/productos/{slug}').get_json()['producto']
+
+
+def test_carga_masiva_crea_producto_por_imagen(client, admin_headers):
+    categorias = _categorias(client)
+    categoria = categorias[0]
+    filas = [{
+        'nombre': 'Conjunto carga masiva',
+        'descripcion': 'Conjunto cargado desde una imagen',
+        'precio': 45500,
+        'stock': 3,
+        'talle': 'M',
+        'color': 'Negro',
+    }]
+    respuesta = client.post(
+        '/api/admin/productos/carga-masiva',
+        data={
+            'categoria_id': str(categoria['id']),
+            'productos': json.dumps(filas),
+            'imagenes': (BytesIO(png_de_prueba()), 'conjunto-carga-masiva.png'),
+        },
+        headers=admin_headers,
+        content_type='multipart/form-data',
+    )
+    assert respuesta.status_code == 201, respuesta.get_json()
+    producto = respuesta.get_json()['productos'][0]
+    assert producto['nombre'] == 'Conjunto carga masiva'
+    assert producto['categoria']['id'] == categoria['id']
+    assert producto['descripcion'] == 'Conjunto cargado desde una imagen'
+    assert producto['variantes'][0]['stock'] == 3
+    assert producto['imagenes'][0]['alt'] == 'Conjunto cargado desde una imagen'
+
+
+def test_subcategorias_admin_y_producto(client, admin_headers):
+    categorias = client.get('/api/admin/categorias', headers=admin_headers).get_json()['categorias']
+    categoria = categorias[0]
+    creada = client.post(
+        f"/api/admin/categorias/{categoria['id']}/subcategorias",
+        json={'nombre': 'Prueba masiva', 'slug': 'prueba-masiva', 'orden': 1, 'activo': True},
+        headers=admin_headers,
+    )
+    assert creada.status_code == 201
+    subcategoria = creada.get_json()['subcategoria']
+
+    respuesta, datos = _crear_producto(client, admin_headers)
+    assert respuesta.status_code == 201
+    producto = respuesta.get_json()['producto']
+
+    detalle = client.get(f"/api/admin/productos/{producto['id']}", headers=admin_headers).get_json()['producto']
+    payload = {clave: detalle[clave] for clave in (
+        'nombre', 'slug', 'sku', 'precio', 'precio_anterior', 'descripcion_corta',
+        'descripcion', 'destacado', 'nuevo', 'activo', 'variantes',
+    )}
+    payload['categoria_id'] = detalle['categoria_id']
+    payload['subcategoria_id'] = subcategoria['id']
+    actualizado = client.put(
+        f"/api/admin/productos/{producto['id']}",
+        json=payload,
+        headers=admin_headers,
+    )
+    assert actualizado.status_code == 200
+    assert actualizado.get_json()['producto']['subcategoria']['id'] == subcategoria['id']
+
+    filtrados = client.get(
+        f"/api/admin/productos",
+        headers=admin_headers,
+    ).get_json()['productos']
+    fila = next(item for item in filtrados if item['id'] == producto['id'])
+    assert fila['subcategoria'] == 'Prueba masiva'
 
 
 def test_alta_de_producto(client, admin_headers):

@@ -32,6 +32,7 @@ export default function Coleccion() {
 
   const esBusqueda = pathname.startsWith('/buscar')
   const q = esBusqueda ? (searchParams.get('q') || '').trim() : ''
+  const subcategoriaParam = !esBusqueda ? (searchParams.get('subcategoria') || '').trim() : ''
 
   const [categorias, setCategorias] = useState(null)
   const [productos, setProductos] = useState([])
@@ -69,6 +70,7 @@ export default function Coleccion() {
       filtrosBase = COLECCIONES_ESPECIALES[categoriaParam].filtro
     } else if (categoriaParam !== 'todo') {
       filtrosBase = { categoria: categoriaParam }
+      if (subcategoriaParam) filtrosBase.subcategoria = subcategoriaParam
     }
 
     fetchProductos(filtrosBase)
@@ -87,7 +89,23 @@ export default function Coleccion() {
     return () => {
       activo = false
     }
-  }, [esBusqueda, categoriaParam, q])
+  }, [esBusqueda, categoriaParam, q, subcategoriaParam])
+
+  useEffect(() => {
+    if (categoriaParam !== 'todo') {
+      setFiltros((actual) => ({
+        ...actual,
+        categorias: [],
+        subcategorias: subcategoriaParam ? [subcategoriaParam] : [],
+      }))
+    } else {
+      setFiltros((actual) => ({
+        ...actual,
+        categorias: [],
+        subcategorias: [],
+      }))
+    }
+  }, [categoriaParam, subcategoriaParam])
 
   const esEspecial = !esBusqueda && Boolean(COLECCIONES_ESPECIALES[categoriaParam])
   const categoriaActual = !esBusqueda && !esEspecial && categoriaParam !== 'todo' && categorias
@@ -115,17 +133,33 @@ export default function Coleccion() {
   const opciones = useMemo(() => {
     const talles = []
     const colores = []
-    for (const producto of productos) {
+    const subcategorias = []
+    const productosContexto = (filtros.categorias?.length || 0) > 0
+      ? productos.filter((producto) => filtros.categorias.includes(producto.categoria?.slug))
+      : productos
+    for (const producto of productosContexto) {
       for (const talle of producto.talles || []) {
         if (!talles.includes(talle)) talles.push(talle)
       }
       for (const color of producto.colores || []) {
         if (!colores.some((c) => c.nombre === color.nombre)) colores.push(color)
       }
+      if (producto.subcategoria && !subcategorias.some((subcategoria) => subcategoria.slug === producto.subcategoria.slug)) {
+        subcategorias.push(producto.subcategoria)
+      }
     }
     talles.sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
-    return { talles, colores }
-  }, [productos])
+    return {
+      categorias: (filtros.categorias?.length || 0) === 0 && categoriaParam === 'todo' && !esBusqueda
+        ? (categorias || [])
+        : [],
+      subcategorias: categoriaParam === 'todo' || subcategoriaParam
+        ? subcategorias
+        : subcategorias,
+      talles,
+      colores,
+    }
+  }, [productos, categorias, categoriaParam, esBusqueda, subcategoriaParam, filtros.categorias])
 
   const productosFiltrados = useMemo(() => {
     const rango = RANGOS_PRECIO.find((r) => r.id === filtros.precio) || RANGOS_PRECIO[0]
@@ -133,7 +167,9 @@ export default function Coleccion() {
       const coincideTalle = filtros.talles.length === 0 || producto.talles.some((t) => filtros.talles.includes(t))
       const coincideColor = filtros.colores.length === 0 || producto.colores.some((c) => filtros.colores.includes(c.nombre))
       const coincidePrecio = producto.precio >= rango.min && producto.precio <= rango.max
-      return coincideTalle && coincideColor && coincidePrecio
+      const coincideCategoria = (filtros.categorias?.length || 0) === 0 || filtros.categorias.includes(producto.categoria?.slug)
+      const coincideSubcategoria = (filtros.subcategorias?.length || 0) === 0 || filtros.subcategorias.includes(producto.subcategoria?.slug)
+      return coincideTalle && coincideColor && coincidePrecio && coincideCategoria && coincideSubcategoria
     })
 
     if (orden === 'menor-precio') return [...lista].sort((a, b) => a.precio - b.precio)

@@ -16,9 +16,39 @@ class Categoria(db.Model):
     activo = db.Column(db.Boolean, nullable=False, default=True)
 
     productos = db.relationship('Producto', back_populates='categoria', lazy='select')
+    subcategorias = db.relationship(
+        'Subcategoria',
+        back_populates='categoria',
+        cascade='all, delete-orphan',
+        order_by='Subcategoria.orden, Subcategoria.nombre',
+    )
 
     def __repr__(self):
         return f'<Categoria {self.slug}>'
+
+
+class Subcategoria(db.Model):
+    __tablename__ = 'subcategorias'
+
+    id = db.Column(db.Integer, primary_key=True)
+    categoria_id = db.Column(
+        db.Integer, db.ForeignKey('categorias.id', ondelete='CASCADE'), nullable=False, index=True
+    )
+    nombre = db.Column(db.String(80), nullable=False)
+    slug = db.Column(db.String(90), nullable=False, index=True)
+    descripcion = db.Column(db.Text)
+    activo = db.Column(db.Boolean, nullable=False, default=True)
+    orden = db.Column(db.Integer, nullable=False, default=0)
+
+    categoria = db.relationship('Categoria', back_populates='subcategorias')
+    productos = db.relationship('Producto', back_populates='subcategoria', lazy='select')
+
+    __table_args__ = (
+        UniqueConstraint('categoria_id', 'slug', name='uq_subcategoria_categoria_slug'),
+    )
+
+    def __repr__(self):
+        return f'<Subcategoria {self.slug}>'
 
 
 class Producto(db.Model):
@@ -30,6 +60,9 @@ class Producto(db.Model):
     sku = db.Column(db.String(40), nullable=False, unique=True)
     categoria_id = db.Column(
         db.Integer, db.ForeignKey('categorias.id', ondelete='RESTRICT'), nullable=False, index=True
+    )
+    subcategoria_id = db.Column(
+        db.Integer, db.ForeignKey('subcategorias.id', ondelete='SET NULL'), nullable=True, index=True
     )
     precio = db.Column(db.Numeric(10, 2), nullable=False)
     precio_anterior = db.Column(db.Numeric(10, 2))
@@ -45,6 +78,7 @@ class Producto(db.Model):
     )
 
     categoria = db.relationship('Categoria', back_populates='productos')
+    subcategoria = db.relationship('Subcategoria', back_populates='productos')
     imagenes = db.relationship(
         'ProductoImagen',
         back_populates='producto',

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AuthContext } from './authContexto'
-import { fetchMeApi, loginApi, loginGoogleApi, logoutApi, registerApi, verificarLoginMfaApi } from '../api/auth'
+import { fetchMeApi, loginApi, loginGoogleApi, logoutApi, registerApi } from '../api/auth'
 
 const CLAVE_USUARIO = 'll_usuario'
 
@@ -24,17 +24,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const login = useCallback(
-    async (email, password, codigoMfa = '') => {
-      const data = await loginApi(email, password, codigoMfa)
-      if (data.usuario) guardarSesion(data)
-      return data.usuario
-    },
-    [guardarSesion],
-  )
-
-  const loginMfa = useCallback(
-    async (email, codigo) => {
-      const data = await verificarLoginMfaApi(email, codigo)
+    async (email, password) => {
+      const data = await loginApi(email, password)
       if (data.usuario) guardarSesion(data)
       return data.usuario
     },
@@ -91,12 +82,11 @@ export function AuthProvider({ children }) {
       cargandoSesion,
       esAdmin: usuario?.rol === 'ADMIN',
       login,
-      loginMfa,
       loginGoogle,
       registrar,
       cerrarSesion,
     }),
-    [usuario, cargandoSesion, login, loginMfa, loginGoogle, registrar, cerrarSesion],
+    [usuario, cargandoSesion, login, loginGoogle, registrar, cerrarSesion],
   )
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>

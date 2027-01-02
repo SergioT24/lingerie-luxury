@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import {
   actualizarCategoriaAdmin,
   crearCategoriaAdmin,
+  actualizarSubcategoriaAdmin,
+  crearSubcategoriaAdmin,
   eliminarCategoriaAdmin,
+  eliminarSubcategoriaAdmin,
   fetchAdminCategorias,
 } from '../../api/admin'
 import { limpiarCacheCatalogo } from '../../api/catalogo'
@@ -11,8 +14,17 @@ import { Aviso, Campo, Casilla, Insignia } from '../../components/admin/Campos'
 import { Boton } from '../../components/ui/Boton'
 import { Cargando } from '../../components/ui/Cargando'
 import { Icono } from '../../components/ui/Icono'
+import {
+  cargarBorrador,
+  guardarBorrador,
+  limpiarBorrador,
+  marcarCambioPendiente,
+  borrarCambioPendiente,
+  confirmarCambiosPendientes,
+} from '../../utils/adminDrafts'
 
 const VACIO = { nombre: '', slug: '', descripcion: '', imagen: '', orden: 0, activo: true }
+const SUBCATEGORIA_VACIA = { nombre: '', slug: '', descripcion: '', orden: 0, activo: true }
 
 export default function AdminCategorias() {
   const [categorias, setCategorias] = useState([])
@@ -20,14 +32,28 @@ export default function AdminCategorias() {
   const [guardando, setGuardando] = useState(false)
   const [editando, setEditando] = useState(null)
   const [formulario, setFormulario] = useState(VACIO)
+  const [subcategoriaEditando, setSubcategoriaEditando] = useState(null)
+  const [subcategoriaFormulario, setSubcategoriaFormulario] = useState(SUBCATEGORIA_VACIA)
   const [error, setError] = useState(null)
   const [aviso, setAviso] = useState(null)
+  const [baseFormulario, setBaseFormulario] = useState(null)
+  const [baseSubcategoria, setBaseSubcategoria] = useState(null)
 
   const cargar = async () => {
     setCargando(true)
     setError(null)
     try {
-      setCategorias(await fetchAdminCategorias())
+      const lista = await fetchAdminCategorias()
+      setCategorias(lista)
+      const borrador = cargarBorrador('categoria')
+      if (borrador) {
+        const categoria = lista.find((item) => item.id === borrador.id) || null
+        setEditando(categoria)
+        setFormulario(borrador.formulario)
+        setSubcategoriaFormulario(borrador.subcategoria || SUBCATEGORIA_VACIA)
+        setSubcategoriaEditando(borrador.subcategoriaEditando || null)
+        setBaseFormulario(borrador.baseFormulario)
+      }
     } catch (err) {
       setError(mensajeDeError(err, 'No pudimos cargar las categorías.'))
     } finally {
@@ -48,7 +74,11 @@ export default function AdminCategorias() {
   const nuevo = () => {
     setEditando(null)
     setFormulario(VACIO)
+    setSubcategoriaEditando(null)
+    setSubcategoriaFormulario(SUBCATEGORIA_VACIA)
     setError(null)
+    setBaseFormulario(null)
+    limpiarBorrador('categoria')
   }
 
   const editar = (categoria) => {
@@ -61,7 +91,17 @@ export default function AdminCategorias() {
       orden: categoria.orden,
       activo: categoria.activo,
     })
+    setSubcategoriaEditando(null)
+    setSubcategoriaFormulario(SUBCATEGORIA_VACIA)
     setError(null)
+    setBaseFormulario({
+      nombre: categoria.nombre,
+      slug: categoria.slug,
+      descripcion: categoria.descripcion || '',
+      imagen: categoria.imagen || '',
+      orden: categoria.orden,
+      activo: categoria.activo,
+    })
   }
 
   const guardar = async (evento) => {
@@ -73,6 +113,7 @@ export default function AdminCategorias() {
       else await crearCategoriaAdmin(formulario)
       limpiarCacheCatalogo()
       setAviso(editando ? 'Categoría actualizada.' : 'Categoría creada.')
+      limpiarBorrador('categoria')
       nuevo()
       await cargar()
     } catch (err) {
@@ -80,6 +121,110 @@ export default function AdminCategorias() {
     } finally {
       setGuardando(false)
     }
+  }
+
+  const cambiarSubcategoria = (evento) => {
+    const { name, value, type, checked } = evento.target
+    setSubcategoriaFormulario((actual) => ({
+      ...actual,
+      [name]: type === 'checkbox' ? checked : name === 'orden' ? Number(value) : value,
+    }))
+  }
+
+  const editarSubcategoria = (subcategoria) => {
+    setSubcategoriaEditando(subcategoria)
+    const siguiente = {
+      nombre: subcategoria.nombre,
+      slug: subcategoria.slug,
+      descripcion: subcategoria.descripcion || '',
+      orden: subcategoria.orden,
+      activo: subcategoria.activo,
+    }
+    setSubcategoriaFormulario(siguiente)
+    setBaseSubcategoria(siguiente)
+  }
+
+  const guardarSubcategoria = async (evento) => {
+    evento?.preventDefault()
+    if (!editando) return
+    if (!subcategoriaEditando && !subcategoriaFormulario.nombre.trim()) {
+      setError('Escribí el nombre solo si querés agregar una subcategoría.')
+      document.getElementById('subcategoria-nombre')?.focus()
+      return
+    }
+    setGuardando(true)
+    setError(null)
+    try {
+      if (subcategoriaEditando) {
+        await actualizarSubcategoriaAdmin(subcategoriaEditando.id, subcategoriaFormulario)
+        setAviso('Subcategoría actualizada.')
+      } else {
+        await crearSubcategoriaAdmin(editando.id, subcategoriaFormulario)
+        setAviso('Subcategoría creada.')
+      }
+      setSubcategoriaEditando(null)
+      setSubcategoriaFormulario(SUBCATEGORIA_VACIA)
+      await cargar()
+      const actualizadas = await fetchAdminCategorias()
+      setEditando(actualizadas.find((categoria) => categoria.id === editando.id) || null)
+    } catch (err) {
+      setError(mensajeDeError(err, 'No pudimos guardar la subcategoría.'))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const eliminarSubcategoria = async (subcategoria) => {
+    if (!window.confirm(`¿Eliminar “${subcategoria.nombre}”? Los productos quedarán sin esta subcategoría.`)) return
+    try {
+      await eliminarSubcategoriaAdmin(subcategoria.id)
+      setAviso('Subcategoría eliminada.')
+      if (subcategoriaEditando?.id === subcategoria.id) {
+        setSubcategoriaEditando(null)
+        setSubcategoriaFormulario(SUBCATEGORIA_VACIA)
+      }
+      await cargar()
+    } catch (err) {
+      setError(mensajeDeError(err, 'No pudimos eliminar la subcategoría.'))
+    }
+  }
+
+  const categoriaCambiada = Boolean(
+    editando && baseFormulario && JSON.stringify(formulario) !== JSON.stringify(baseFormulario),
+  )
+  const subcategoriaCambiada = subcategoriaEditando
+    ? Boolean(baseSubcategoria && JSON.stringify(subcategoriaFormulario) !== JSON.stringify(baseSubcategoria))
+    : Boolean(subcategoriaFormulario.nombre.trim())
+
+  useEffect(() => {
+    if (!editando && !categoriaCambiada && !subcategoriaCambiada) return
+    if (!categoriaCambiada && !subcategoriaCambiada) {
+      borrarCambioPendiente('categoria')
+      return
+    }
+    guardarBorrador('categoria', 'actual', {
+      id: editando?.id || null,
+      formulario,
+      baseFormulario,
+      subcategoria: subcategoriaFormulario,
+      subcategoriaEditando: subcategoriaEditando
+        ? { id: subcategoriaEditando.id }
+        : null,
+    })
+    marcarCambioPendiente(
+      'categoria',
+      `Categoría: ${formulario.nombre || 'sin nombre'} — cambios sin guardar`,
+      '/admin/categorias',
+    )
+  }, [editando, formulario, subcategoriaFormulario, subcategoriaEditando, categoriaCambiada, subcategoriaCambiada, baseFormulario])
+
+  const descartarCambiosCategoria = () => {
+    if (!window.confirm('¿Descartar los cambios sin guardar de esta categoría?')) return
+    if (baseFormulario) setFormulario(baseFormulario)
+    setSubcategoriaEditando(null)
+    setSubcategoriaFormulario(SUBCATEGORIA_VACIA)
+    setBaseSubcategoria(null)
+    limpiarBorrador('categoria')
   }
 
   const alternarActivo = async (categoria) => {
@@ -192,9 +337,66 @@ export default function AdminCategorias() {
               <input id="admin-imagen" name="imagen" value={formulario.imagen} onChange={cambiar} maxLength={255} className="campo mt-2" />
             </Campo>
             <Casilla nombre="activo" etiqueta="Activa" descripcion="Permite mostrar la categoría y sus productos en la tienda." checked={formulario.activo} onChange={cambiar} />
+            {editando && (
+              <div className="border-t border-ink/10 pt-5">
+                <p className="etiqueta text-wine">Subcategorías</p>
+                <div className="mt-3 space-y-2">
+                  {(editando.subcategorias || []).map((subcategoria) => (
+                    <div key={subcategoria.id} className="flex items-center justify-between gap-2 border border-ink/10 bg-white/70 px-3 py-2">
+                      <button type="button" onClick={() => editarSubcategoria(subcategoria)} className="min-w-0 text-left">
+                        <span className="block truncate text-sm text-ink">{subcategoria.nombre}</span>
+                        <span className="block text-[10px] text-ink/45">/{subcategoria.slug} · {subcategoria.productos} productos</span>
+                      </button>
+                      <button type="button" onClick={() => eliminarSubcategoria(subcategoria)} title={`Eliminar ${subcategoria.nombre}`} className="flex h-8 w-8 shrink-0 items-center justify-center border border-ink/15 text-ink/50 hover:border-wine hover:text-wine">
+                        <Icono nombre="basura" className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {(!editando.subcategorias || editando.subcategorias.length === 0) && (
+                    <p className="text-xs font-light text-ink/45">Todavía no tiene subcategorías.</p>
+                  )}
+                </div>
+                <div className="mt-4 space-y-3 border-t border-ink/10 pt-4">
+                  <Campo etiqueta={subcategoriaEditando ? 'Editar subcategoría' : 'Nueva subcategoría (opcional)'} nombre="subcategoria-nombre">
+                    <input id="subcategoria-nombre" name="nombre" value={subcategoriaFormulario.nombre} onChange={cambiarSubcategoria} maxLength={80} placeholder="Dejalo vacío si no querés agregar una subcategoría" className="campo mt-2" />
+                  </Campo>
+                  <Campo etiqueta="Dirección / slug" nombre="subcategoria-slug">
+                    <input id="subcategoria-slug" name="slug" value={subcategoriaFormulario.slug} onChange={cambiarSubcategoria} maxLength={90} className="campo mt-2" />
+                  </Campo>
+                  <Campo etiqueta="Descripción" nombre="subcategoria-descripcion">
+                    <textarea id="subcategoria-descripcion" name="descripcion" value={subcategoriaFormulario.descripcion} onChange={cambiarSubcategoria} maxLength={500} rows={2} className="campo mt-2 resize-y" />
+                  </Campo>
+                  <Campo etiqueta="Orden" nombre="subcategoria-orden">
+                    <input id="subcategoria-orden" name="orden" type="number" min="0" value={subcategoriaFormulario.orden} onChange={cambiarSubcategoria} className="campo mt-2" />
+                  </Campo>
+                  <Casilla nombre="activo" etiqueta="Activa" checked={subcategoriaFormulario.activo} onChange={cambiarSubcategoria} />
+                  <div className="flex gap-2">
+                    <Boton
+                      type="button"
+                      variante="contorno"
+                      disabled={guardando || (!subcategoriaEditando && !subcategoriaFormulario.nombre.trim())}
+                      onClick={guardarSubcategoria}
+                      className="flex-1"
+                    >
+                      {guardando ? 'Guardando…' : subcategoriaEditando ? 'Guardar subcategoría' : 'Agregar subcategoría'}
+                    </Boton>
+                    {subcategoriaEditando && (
+                      <Boton type="button" variante="fantasma" onClick={() => { setSubcategoriaEditando(null); setSubcategoriaFormulario(SUBCATEGORIA_VACIA) }}>
+                        Cancelar
+                      </Boton>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
           <div className="mt-5 flex gap-2">
-            <Boton type="submit" variante="oscuro" disabled={guardando} className="flex-1">
+            {categoriaCambiada && (
+              <Boton type="button" variante="contorno" onClick={descartarCambiosCategoria}>
+                Descartar cambios
+              </Boton>
+            )}
+            <Boton type="submit" variante="oscuro" disabled={guardando || (editando ? !categoriaCambiada : !formulario.nombre.trim())} className="flex-1">
               {guardando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Crear categoría'}
             </Boton>
             {editando && <Boton type="button" variante="contorno" onClick={nuevo}>Cancelar</Boton>}

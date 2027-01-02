@@ -37,7 +37,7 @@ export function Footer() {
   return (
     <footer className="mt-auto">
       {/* Newsletter */}
-      <section className="border-t border-ink/10 bg-shell">
+      <section className="border-t border-ink/10 bg-white">
         <div className="contenedor grid items-center gap-7 py-12 lg:grid-cols-2 lg:gap-16 lg:py-16">
           <div>
             <p className="etiqueta text-wine">Club Lingerie Luxury</p>

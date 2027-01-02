@@ -9,7 +9,7 @@ import { Icono } from '../../components/ui/Icono'
 import { rutaImagenPublica } from '../../utils/imagenes'
 
 export default function Login() {
-  const { login, loginMfa, loginGoogle, autenticado } = useAuth()
+  const { login, loginGoogle, autenticado } = useAuth()
   const googleBoton = useRef(null)
   const navigate = useNavigate()
   const location = useLocation()
@@ -17,9 +17,6 @@ export default function Login() {
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [codigoMfa, setCodigoMfa] = useState('')
-  const [mfaPendiente, setMfaPendiente] = useState(false)
-  const [mfaEmail, setMfaEmail] = useState('')
   const [resetEnviado, setResetEnviado] = useState(false)
   const [mostrarPassword, setMostrarPassword] = useState(false)
   const [error, setError] = useState(null)
@@ -43,10 +40,6 @@ export default function Login() {
             const usuario = await loginGoogle(credential)
             if (usuario) navigate(usuario.rol === 'ADMIN' ? '/admin' : '/cuenta', { replace: true })
           } catch (err) {
-            if (err?.response?.data?.mfa_requerido) {
-              setMfaPendiente(true)
-              setMfaEmail(err.response.data.email || '')
-            }
             setError(mensajeDeError(err, 'No pudimos iniciar sesión con Google.'))
           } finally {
             setEnviando(false)
@@ -73,16 +66,10 @@ export default function Login() {
     setError(null)
     setEnviando(true)
     try {
-      const usuario = mfaPendiente
-        ? await loginMfa(mfaEmail || email.trim(), codigoMfa)
-        : await login(email.trim(), password)
+      const usuario = await login(email.trim(), password)
       if (usuario) navigate(usuario.rol === 'ADMIN' ? '/admin' : destino, { replace: true })
       else if (MODO_DEMO) throw new Error('Modo demo: el ingreso no verifica cuentas reales.')
     } catch (err) {
-      if (err?.response?.data?.mfa_requerido) {
-        setMfaPendiente(true)
-        setMfaEmail(err.response.data.email || email.trim())
-      }
       setError(mensajeDeError(err, 'Email o contraseña incorrectos.'))
     } finally {
       setEnviando(false)
@@ -171,26 +158,6 @@ export default function Login() {
                   </button>
                 </div>
               </div>
-
-              {mfaPendiente && (
-                <div>
-                  <label htmlFor="login-mfa" className="etiqueta text-[10px] text-ink/55">
-                    Código enviado por correo
-                  </label>
-                  <input
-                    id="login-mfa"
-                    name="codigoMfa"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    value={codigoMfa}
-                    onChange={(evento) => setCodigoMfa(evento.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="6 dígitos"
-                    className="campo mt-2 text-base tracking-[0.25em]"
-                  />
-                  <p className="mt-2 text-xs font-light text-ink/55">Vence en 10 minutos. Para recibir otro código, ingresá nuevamente usuario y contraseña.</p>
-                </div>
-              )}
 
               {error && (
                 <p role="alert" className="border border-wine/25 bg-wine/5 px-4 py-3 text-sm font-light text-wine">

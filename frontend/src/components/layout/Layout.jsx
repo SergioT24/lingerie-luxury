@@ -7,7 +7,7 @@ import { WhatsappFlotante } from './WhatsappFlotante'
 /** Estructura común de todas las páginas: header + contenido + footer + bolsa lateral + chat de WhatsApp. */
 export function Layout() {
   return (
-    <div className="flex min-h-screen flex-col bg-cream">
+    <div className="flex min-h-screen flex-col bg-white">
       <Header />
       <main className="flex-1">
         <Outlet />

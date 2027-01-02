@@ -7,10 +7,10 @@ export const RANGOS_PRECIO = [
   { id: 'mas-de-50000', nombre: `Más de ${formatearPrecio(50000)}`, min: 50000, max: Infinity },
 ]
 
-export const FILTROS_VACIOS = { talles: [], colores: [], precio: 'todos' }
+export const FILTROS_VACIOS = { categorias: [], subcategorias: [], talles: [], colores: [], precio: 'todos' }
 
 export function contarFiltrosActivos(filtros) {
-  return filtros.talles.length + filtros.colores.length + (filtros.precio !== 'todos' ? 1 : 0)
+  return (filtros.categorias?.length || 0) + (filtros.subcategorias?.length || 0) + filtros.talles.length + filtros.colores.length + (filtros.precio !== 'todos' ? 1 : 0)
 }
 
 /**
@@ -36,6 +36,52 @@ export function Filtros({ opciones, filtros, onCambiar, onLimpiar }) {
           </button>
         )}
       </div>
+
+      {opciones.categorias?.length > 0 && (
+        <fieldset>
+          <legend className="etiqueta mb-3 text-ink/70">Categoría</legend>
+          <ul className="space-y-2.5">
+            {opciones.categorias.map((categoria) => {
+              const activo = filtros.categorias?.includes(categoria.slug)
+              return (
+                <li key={categoria.slug}>
+                  <button
+                    type="button"
+                    onClick={() => alternar('categorias', categoria.slug)}
+                    aria-pressed={activo}
+                    className={`text-sm font-light transition-colors ${activo ? 'font-normal text-wine' : 'text-ink/75 hover:text-ink'}`}
+                  >
+                    {categoria.nombre}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </fieldset>
+      )}
+
+      {opciones.subcategorias?.length > 0 && (
+        <fieldset>
+          <legend className="etiqueta mb-3 text-ink/70">Subcategoría</legend>
+          <ul className="space-y-2.5">
+            {opciones.subcategorias.map((subcategoria) => {
+              const activo = filtros.subcategorias?.includes(subcategoria.slug)
+              return (
+                <li key={subcategoria.slug}>
+                  <button
+                    type="button"
+                    onClick={() => alternar('subcategorias', subcategoria.slug)}
+                    aria-pressed={activo}
+                    className={`text-sm font-light transition-colors ${activo ? 'font-normal text-wine' : 'text-ink/75 hover:text-ink'}`}
+                  >
+                    {subcategoria.nombre}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </fieldset>
+      )}
 
       {opciones.talles.length > 0 && (
         <fieldset>
